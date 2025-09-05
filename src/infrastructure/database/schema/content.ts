@@ -1,20 +1,33 @@
 import { pgTable, uuid, varchar, text, timestamp, pgEnum, boolean } from 'drizzle-orm/pg-core';
 import { users } from './users';
+import { channels } from './channels';
+import { workspaces } from './workspaces';
 
 export const contentStatusEnum = pgEnum('content_status', ['draft', 'generating', 'ready', 'published', 'failed']);
 
-export const content = pgTable('content', {
+export const posts = pgTable('posts', {
   id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  workspaceId: uuid('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  channelId: uuid('channel_id').references(() => channels.id, { onDelete: 'set null' }),
+  authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: varchar('title', { length: 255 }).notNull(),
-  description: text('description'),
+  slug: varchar('slug', { length: 255 }),
+  excerpt: text('excerpt'),
   content: text('content'),
+  keywords: text('keywords').array(), // 키워드 배열
   status: contentStatusEnum('status').default('draft').notNull(),
   isPublished: boolean('is_published').default(false),
   publishedAt: timestamp('published_at'),
+  scheduledAt: timestamp('scheduled_at'), // 예약 발행 시간
+  externalId: varchar('external_id', { length: 255 }), // 외부 플랫폼의 포스트 ID
+  externalUrl: varchar('external_url', { length: 500 }), // 외부 플랫폼의 포스트 URL
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-export type Content = typeof content.$inferSelect;
-export type NewContent = typeof content.$inferInsert;
+// 기존 content 테이블과의 호환성을 위해 별칭 생성
+export const content = posts;
+export type Content = typeof posts.$inferSelect;
+export type NewContent = typeof posts.$inferInsert;
+export type Post = typeof posts.$inferSelect;
+export type NewPost = typeof posts.$inferInsert;

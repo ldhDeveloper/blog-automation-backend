@@ -1,0 +1,47 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthService } from './auth.service';
+import { PermissionService } from './permission.service';
+import { JwtStrategy } from '../../infrastructure/auth/jwt.strategy';
+import { JwtAuthGuard } from '../../infrastructure/auth/auth.guard';
+import { RoleGuard } from '../../infrastructure/auth/role.guard';
+import { WorkspaceGuard } from '../../infrastructure/auth/workspace.guard';
+import { PermissionGuard } from '../../infrastructure/auth/permission.guard';
+import { AuthController } from '../../interfaces/auth/auth.controller';
+
+@Module({
+  imports: [
+    PassportModule,
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        secret: configService.get<string>('JWT_SECRET'),
+        signOptions: {
+          expiresIn: configService.get<string>('JWT_EXPIRES_IN', '1d'),
+        },
+      }),
+      inject: [ConfigService],
+    }),
+  ],
+  providers: [
+    AuthService, 
+    PermissionService, 
+    JwtStrategy, 
+    JwtAuthGuard, 
+    RoleGuard, 
+    WorkspaceGuard, 
+    PermissionGuard
+  ],
+  controllers: [AuthController],
+  exports: [
+    AuthService, 
+    PermissionService, 
+    JwtAuthGuard, 
+    RoleGuard, 
+    WorkspaceGuard, 
+    PermissionGuard
+  ],
+})
+export class AuthModule {}
