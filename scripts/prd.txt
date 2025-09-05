@@ -1,0 +1,143 @@
+# PRD v3 — Backend (NestJS Only)
+
+## 0. Overview
+- **Role**: API layer between Frontend (Next.js) and Orchestration (n8n)  
+- **Responsibilities**:
+  - User authentication and authorization
+  - Manage Workspaces, Channels, Posts, Jobs
+  - Timeline streaming (SSE)
+  - Database access (PostgreSQL via Drizzle)
+  - Handle external callbacks (n8n → NestJS)
+
+## 1. Functional Requirements
+
+### 1.1 Authentication/Authorization
+- Based on **Supabase Auth JWT**
+- Validate JWT for all API requests
+- Enforce workspace-level access control (Owner, Member roles)
+
+### 1.2 Workspace Management
+- Create/Update/Delete workspaces
+- Manage members (add/update/remove)
+- Assign roles
+
+### 1.3 Channel Management
+- Support **WordPress only** (extendable in the future)
+- Create/Update/Delete channels
+- Store channel credentials encrypted
+
+### 1.4 Post Management
+- Provide CRUD operations
+- Fields: `title`, `content`, `topic`, `keywords(text[])`, `excerpt`, `status`, `scheduled_at`, …  
+- State transitions: `ideate → draft → image → seo → publish → published` (+ failed)
+- Record and provide timeline events
+
+### 1.5 Job Management
+- Public API: **list/detail only**
+- Internal (via n8n): job creation and status updates
+- Reflect state changes as timeline events
+
+### 1.6 Realtime Streaming
+- SSE-based timeline streaming
+- Endpoint: `GET /api/posts/:id/timeline/stream`
+- Features:
+  - Push timeline events
+  - Send heartbeat (ping)
+  - Support reconnection with `Last-Event-ID`
+  - Multi-instance scaling with Redis Pub/Sub
+
+## 2. Non-Functional Requirements
+
+### 2.1 Performance
+- Average API response < 300ms
+- SSE connection stable for at least 1 hour
+
+### 2.2 Security
+- JWT required for all requests
+- Workspace-level access control
+- Channel credentials encrypted (AES256 + KMS)
+- HTTPS mandatory
+
+### 2.3 Scalability
+- Support horizontal scaling
+- Redis Pub/Sub for event broadcasting
+- n8n workers scalable
+
+### 2.4 Availability
+- Zero-downtime deployment (Blue-Green or Rolling)
+- DB: Supabase PostgreSQL HA
+
+### 2.5 Audit/Logging
+- API access logging
+- Audit logs for job state changes
+- Error tracing and monitoring
+
+## 3. Architecture
+
+### 3.1 Structure
+- **NestJS Modules**:  
+  - Auth  
+  - Workspaces  
+  - Channels  
+  - Posts  
+  - Jobs  
+  - Timeline (SSE)  
+- **Architecture Patterns**:
+  - Hexagonal Architecture (Ports/Adapters)
+  - CQRS-lite
+  - Modular Monolith
+
+### 3.2 Database
+- PostgreSQL (Supabase)
+- ORM: Drizzle
+- Main tables:
+  - `users_profile`
+  - `workspaces`, `workspace_members`
+  - `channels` (platform enum: wordpress)
+  - `posts` (keywords: text[])
+  - `jobs`
+  - `post_timeline_events`
+
+## 4. API Specification (Summary)
+
+### Posts
+- `POST /api/posts`
+- `GET /api/posts`
+- `GET /api/posts/:id`
+- `PUT /api/posts/:id`
+- `DELETE /api/posts/:id`
+- `GET /api/posts/:id/timeline`
+- `GET /api/posts/:id/timeline/stream` (SSE)
+
+### Channels
+- `GET /api/channels`
+- `POST /api/channels` (platform = wordpress)
+- `PUT /api/channels/:id`
+- `DELETE /api/channels/:id`
+
+### Workspaces
+- `GET /api/workspaces`
+- `POST /api/workspaces`
+- `POST /api/workspaces/:id/members`
+
+### Users
+- `GET /api/user/profile`
+- `PUT /api/user/profile`
+
+### Jobs
+- `GET /api/jobs`
+- `GET /api/jobs/:id`
+
+## 5. Operational Requirements
+- Deployment: Docker + GitHub Actions
+- Env management: Supabase + AWS Parameter Store
+- Monitoring: Grafana/Prometheus (optional)
+- Logging: CloudWatch/Loki
+- Error notifications: Slack/Webhook
+
+## 6. Milestones
+- **M1**: Auth + DB skeleton  
+- **M2**: Posts/Channels/Workspaces/Users + SSE  
+- **M3**: Jobs list/detail + timeline storage  
+- **M4**: n8n callback integration  
+- **M5**: Production readiness (monitoring, security, optimized deployment)  

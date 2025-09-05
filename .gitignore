@@ -36,12 +36,16 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
+# IDE - Cursor
+# .cursor/ (commented out to include in git)
+
 # dotenv environment variable files
 .env
 .env.development.local
 .env.test.local
 .env.production.local
 .env.local
+!.env.example
 
 # temp directory
 .tmp
@@ -116,3 +120,22 @@ temp/
 
 # Drizzle
 drizzle/
+
+dev-debug.log
+# Environment variables
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# OS specific
+
+# Task files
+# tasks.json
+# tasks/
+
+# Task Master
+# .taskmaster/ (commented out to include in git) 
