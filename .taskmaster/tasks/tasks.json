@@ -339,7 +339,7 @@
         "dependencies": [
           1
         ],
-        "status": "in-progress",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
@@ -358,7 +358,7 @@
               "9.1"
             ],
             "details": "NestJS Exception Filter를 활용하여 모든 예외를 포착하고, 표준화된 오류 응답 포맷을 반환한다. 발생한 오류는 별도의 오류 로그로 저장 및 추적한다.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "유닛 테스트로 다양한 예외 상황에서 필터 동작을 검증하고, 통합 테스트로 실제 오류 발생 시 응답 및 로그 기록을 확인한다."
           },
           {
@@ -369,7 +369,7 @@
               "9.1"
             ],
             "details": "비즈니스 로직 내에서 주요 이벤트 발생 시 감사 로그를 남기도록 서비스 계층에 감사 로깅 기능을 추가한다. 감사 로그는 별도의 저장소(DB 등)에 기록한다.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "유닛 테스트로 감사 로깅 서비스의 기록 동작을 검증하고, 통합 테스트로 실제 주요 작업 수행 시 감사 로그가 남는지 확인한다."
           },
           {
@@ -380,8 +380,8 @@
               "9.1",
               "9.2"
             ],
-            "details": "애플리케이션의 주요 지표(요청 수, 오류 수, 응답 시간 등)를 Prometheus 메트릭으로 노출하고, Grafana를 통해 시각화할 수 있도록 설정한다.",
-            "status": "pending",
+            "details": "애플리케이션의 주요 지표(요청 수, 오류 수, 응답 시간 등)를 Prometheus 메트릭으로 노출하고, Grafana를 통해 시각화할 수 있도록 설정한다.\n<info added on 2025-09-09T06:30:04.699Z>\n## 모니터링 시스템 통합 완료\n\n### 구현된 기능:\n1. **MetricsService**: Prometheus 메트릭 수집 및 관리\n   - HTTP 요청 총 수, 지속 시간, 오류 수 추적\n   - 시스템 메트릭 (메모리, CPU, 활성 연결) 수집\n   - 기본 Node.js 메트릭 자동 수집\n\n2. **MetricsMiddleware**: HTTP 요청 메트릭 자동 수집\n   - 요청/응답 시간 측정\n   - 상태 코드별 분류\n   - 오류 타입별 분류\n\n3. **HealthController**: 헬스 체크 엔드포인트\n   - `/api/health`: 종합 헬스 체크 (메모리, 디스크)\n   - `/api/health/ready`: 준비 상태 체크\n   - `/api/health/live`: 생존 상태 체크\n\n4. **MetricsController**: Prometheus 메트릭 노출\n   - `/api/metrics`: Prometheus 형식 메트릭 데이터\n\n### 테스트 결과:\n- 모든 헬스 체크 엔드포인트 정상 작동 확인\n- Prometheus 메트릭 정상 수집 및 노출 확인\n- HTTP 요청 메트릭 자동 수집 확인\n- 시스템 메트릭 (메모리, CPU) 정상 수집 확인\n\n### 생성된 파일:\n- `src/infrastructure/monitoring/metrics.service.ts`\n- `src/infrastructure/monitoring/metrics.middleware.ts`\n- `src/infrastructure/monitoring/metrics.controller.ts`\n- `src/infrastructure/monitoring/health.controller.ts`\n- `src/infrastructure/monitoring/monitoring.module.ts`\n\n모니터링 시스템이 완전히 통합되어 Prometheus와 Grafana를 통한 시각화가 가능합니다.\n</info added on 2025-09-09T06:30:04.699Z>",
+            "status": "done",
             "testStrategy": "통합 테스트로 메트릭 엔드포인트가 정상적으로 동작하는지 확인하고, Grafana에서 데이터가 시각화되는지 검증한다."
           },
           {
@@ -392,7 +392,7 @@
               "9.2"
             ],
             "details": "전역 예외 필터 또는 오류 로깅 시스템에서 심각도 기준에 따라 Slack/Webhook으로 알림을 전송하는 로직을 추가한다.",
-            "status": "pending",
+            "status": "done",
             "testStrategy": "유닛 테스트로 알림 전송 로직을 검증하고, 통합 테스트로 실제 오류 발생 시 알림이 정상적으로 전송되는지 확인한다."
           }
         ]
@@ -421,7 +421,7 @@
     ],
     "metadata": {
       "created": "2025-09-05T09:08:11.354Z",
-      "updated": "2025-09-05T11:53:48.123Z",
+      "updated": "2025-09-09T06:29:45.112Z",
       "description": "Tasks for master context"
     }
   }

@@ -9,7 +9,8 @@ import {
   UseGuards, 
   HttpCode, 
   HttpStatus,
-  Req
+  Req,
+  UseInterceptors
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../infrastructure/auth/auth.guard';
@@ -19,6 +20,9 @@ import { WorkspaceOwnerGuard } from '../infrastructure/auth/guards/workspace-own
 import { WorkspaceAdminGuard } from '../infrastructure/auth/guards/workspace-admin.guard';
 import { RequireWorkspaceManage, RequireWorkspaceEdit, RequireWorkspaceView, RequireWorkspaceOwner, RequireWorkspaceAdmin } from '../infrastructure/auth/decorators/workspace-permissions.decorator';
 import { WorkspacesService } from './workspaces.service';
+import { AuditLogInterceptor } from '../infrastructure/audit/audit-log.interceptor';
+import { AuditLog } from '../infrastructure/audit/audit-log.decorator';
+import { AuditEventType, AuditSeverity } from '../infrastructure/audit/audit-log.types';
 import { 
   CreateWorkspaceDto, 
   UpdateWorkspaceDto, 
@@ -36,6 +40,17 @@ export class WorkspacesController {
   constructor(private readonly workspacesService: WorkspacesService) {}
 
   @Post()
+  @UseInterceptors(AuditLogInterceptor)
+  @AuditLog({
+    eventType: AuditEventType.WORKSPACE_CREATED,
+    severity: AuditSeverity.MEDIUM,
+    resourceType: 'workspace',
+    action: 'create',
+    description: '워크스페이스 생성',
+    includeRequestBody: true,
+    includeResponseBody: true,
+    includeUserInfo: true,
+  })
   @ApiOperation({ summary: '워크스페이스 생성' })
   @ApiResponse({ 
     status: 201, 

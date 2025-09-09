@@ -3,16 +3,33 @@ import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './infrastructure/filters/global-exception.filter';
 import { LoggingMiddleware } from './infrastructure/logging/logging.middleware';
 import { LoggerService } from './infrastructure/logging/logger.service';
+import { ErrorClassificationService } from './infrastructure/filters/error-classification.service';
+import { ErrorStatisticsService } from './infrastructure/filters/error-statistics.service';
+import { ErrorNotificationService } from './infrastructure/filters/error-notification.service';
+import { MetricsMiddleware } from './infrastructure/monitoring/metrics.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
+  app.setGlobalPrefix('api');
   // 전역 예외 필터 적용
   const loggerService = app.get(LoggerService);
-  app.useGlobalFilters(new GlobalExceptionFilter(loggerService));
+  const errorClassificationService = app.get(ErrorClassificationService);
+  const errorStatisticsService = app.get(ErrorStatisticsService);
+  const errorNotificationService = app.get(ErrorNotificationService);
+  
+  app.useGlobalFilters(new GlobalExceptionFilter(
+    loggerService,
+    errorClassificationService,
+    errorStatisticsService,
+    errorNotificationService,
+  ));
   
   // 로깅 미들웨어 적용
   app.use(new LoggingMiddleware().use.bind(new LoggingMiddleware()));
+  
+  // 메트릭 미들웨어 적용
+  const metricsMiddleware = app.get(MetricsMiddleware);
+  app.use(metricsMiddleware.use.bind(metricsMiddleware));
   
   // CORS 설정
   app.enableCors({
@@ -31,7 +48,7 @@ async function bootstrap() {
       .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api', app, document);
+    SwaggerModule.setup('docs', app, document);
   }
   
   const port = process.env.PORT ?? 3001;
@@ -39,7 +56,7 @@ async function bootstrap() {
   
   console.log(`🚀 Application is running on: http://localhost:${port}`);
   if (process.env.NODE_ENV !== 'production') {
-    console.log(`📚 Swagger documentation: http://localhost:${port}/api`);
+    console.log(`📚 Swagger documentation: http://localhost:${port}/docs`);
   }
 }
 bootstrap();

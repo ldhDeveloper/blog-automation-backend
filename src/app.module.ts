@@ -9,6 +9,10 @@ import { AuthModule } from './application/auth/auth.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
 import { PostsModule } from './posts/posts.module';
 import { LoggingModule } from './infrastructure/logging/logging.module';
+import { FiltersModule } from './infrastructure/filters/filters.module';
+import { AuditLogModule } from './infrastructure/audit/audit-log.module';
+import { WebhooksModule } from './infrastructure/webhooks/webhooks.module';
+import { MonitoringModule } from './infrastructure/monitoring/monitoring.module';
 
 @Module({
   imports: [
@@ -22,6 +26,10 @@ import { LoggingModule } from './infrastructure/logging/logging.module';
     WorkspacesModule,
     PostsModule,
     LoggingModule,
+    FiltersModule,
+    AuditLogModule,
+    WebhooksModule,
+    MonitoringModule,
   ],
   controllers: [AppController],
   providers: [AppService],

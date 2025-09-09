@@ -342,7 +342,7 @@ export class PostTimelineEvent extends BaseEntity {
       `Sync failed: ${title}`,
       `Sync failed: ${title}`,
       {
-        title,
+        title: title || null,
         channelId,
         error,
         ...metadata,

@@ -7,9 +7,10 @@ import { DrizzleModule } from '../infrastructure/database/drizzle.module';
 import { WorkspacePermissionGuard } from '../infrastructure/auth/guards/workspace-permission.guard';
 import { WorkspaceOwnerGuard } from '../infrastructure/auth/guards/workspace-owner.guard';
 import { WorkspaceAdminGuard } from '../infrastructure/auth/guards/workspace-admin.guard';
+import { AuditLogModule } from '../infrastructure/audit/audit-log.module';
 
 @Module({
-  imports: [DrizzleModule],
+  imports: [DrizzleModule, AuditLogModule],
   providers: [
     WorkspacesService, 
     WorkspaceMemberService,
