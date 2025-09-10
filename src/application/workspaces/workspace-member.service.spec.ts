@@ -1,46 +1,36 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { WorkspaceMemberService } from './workspace-member.service';
-import { WorkspaceMemberRepository, WorkspaceRepository, UserRepository } from '../../infrastructure/database/repositories';
-import { TransactionUtil } from '../../infrastructure/database/utils/transaction.util';
-import { WorkspaceRole } from '../../domain/entities';
+import { WorkspaceMemberRepository, UserRepository } from '../../infrastructure/database/repositories';
+import { WorkspaceMember, WorkspaceRole } from '../../domain/entities';
 import { AddMemberDto, UpdateMemberRoleDto } from './dto';
+import { TransactionUtil } from '../../infrastructure/database/utils/transaction.util';
 
 describe('WorkspaceMemberService', () => {
   let service: WorkspaceMemberService;
   let workspaceMemberRepository: jest.Mocked<WorkspaceMemberRepository>;
-  let workspaceRepository: jest.Mocked<WorkspaceRepository>;
   let userRepository: jest.Mocked<UserRepository>;
   let transactionUtil: jest.Mocked<TransactionUtil>;
 
-  const mockWorkspace = {
-    id: 'workspace-1',
-    name: 'Test Workspace',
-    description: 'Test Description',
-    slug: 'test-workspace',
-    isActive: true,
+  const mockWorkspaceId = 'workspace-1';
+  const mockUserId = 'user-1';
+  const mockMemberUserId = 'user-2';
+
+  const mockUser = {
+    id: mockUserId,
+    name: 'Test User',
+    email: 'test@example.com',
     createdAt: new Date(),
     updatedAt: new Date(),
   };
 
   const mockMember = {
     id: 'member-1',
-    workspaceId: 'workspace-1',
-    userId: 'user-1',
-    role: WorkspaceRole.OWNER,
+    workspaceId: mockWorkspaceId,
+    userId: mockUserId,
+    role: WorkspaceRole.ADMIN,
     isActive: true,
     joinedAt: new Date(),
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-
-  const mockUser = {
-    id: 'user-1',
-    email: 'test@example.com',
-    name: 'Test User',
-    avatar: null,
-    bio: null,
-    phone: null,
-    isActive: true,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -48,16 +38,13 @@ describe('WorkspaceMemberService', () => {
   beforeEach(async () => {
     const mockWorkspaceMemberRepository = {
       findByWorkspaceAndUser: jest.fn(),
+      findByWorkspace: jest.fn(),
+      hasOwner: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
-      findByWorkspace: jest.fn(),
-      countByWorkspace: jest.fn(),
-      hasOwner: jest.fn(),
-    };
-
-    const mockWorkspaceRepository = {
-      findById: jest.fn(),
+      deactivate: jest.fn(),
+      activate: jest.fn(),
     };
 
     const mockUserRepository = {
@@ -76,10 +63,6 @@ describe('WorkspaceMemberService', () => {
           useValue: mockWorkspaceMemberRepository,
         },
         {
-          provide: WorkspaceRepository,
-          useValue: mockWorkspaceRepository,
-        },
-        {
           provide: UserRepository,
           useValue: mockUserRepository,
         },
@@ -92,168 +75,387 @@ describe('WorkspaceMemberService', () => {
 
     service = module.get<WorkspaceMemberService>(WorkspaceMemberService);
     workspaceMemberRepository = module.get(WorkspaceMemberRepository);
-    workspaceRepository = module.get(WorkspaceRepository);
     userRepository = module.get(UserRepository);
     transactionUtil = module.get(TransactionUtil);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
   describe('addMember', () => {
-    it('should add member if user has permission', async () => {
-      const workspaceId = 'workspace-1';
-      const userId = 'user-1';
-      const addMemberDto: AddMemberDto = {
-        userId: 'user-2',
-        role: WorkspaceRole.EDITOR,
-      };
+    const addMemberDto: AddMemberDto = {
+      userId: mockMemberUserId,
+      role: WorkspaceRole.MEMBER,
+    };
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(mockMember);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValueOnce(null);
-      userRepository.findById.mockResolvedValue(mockUser);
-      workspaceMemberRepository.create.mockResolvedValue(mockMember);
+    it('새로운 멤버를 성공적으로 추가한다', async () => {
+      // Given
+      const mockNewMember = { ...mockMember, userId: mockMemberUserId };
+      const mockNewUser = { ...mockUser, id: mockMemberUserId };
 
-      const result = await service.addMember(workspaceId, addMemberDto, userId);
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember) // 현재 사용자 권한 확인
+        .mockResolvedValueOnce(null); // 기존 멤버 확인
 
-      expect(workspaceRepository.findById).toHaveBeenCalledWith(workspaceId);
-      expect(workspaceMemberRepository.findByWorkspaceAndUser).toHaveBeenCalledWith(workspaceId, userId);
-      expect(workspaceMemberRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          workspaceId,
-          userId: addMemberDto.userId,
-          role: addMemberDto.role,
-        })
-      );
-      expect(result).toBeDefined();
+      userRepository.findById.mockResolvedValue(mockNewUser);
+      workspaceMemberRepository.hasOwner.mockResolvedValue(false);
+      transactionUtil.execute.mockImplementation(async (callback) => {
+        const mockCreatedMember = { ...mockNewMember };
+        workspaceMemberRepository.create.mockResolvedValue(mockCreatedMember);
+        return callback({});
+      });
+
+      // When
+      const result = await service.addMember(mockWorkspaceId, addMemberDto, mockUserId);
+
+      // Then
+      expect(result).toEqual({
+        id: mockNewMember.id,
+        workspaceId: mockNewMember.workspaceId,
+        userId: mockNewMember.userId,
+        role: mockNewMember.role,
+        isActive: mockNewMember.isActive,
+        joinedAt: mockNewMember.joinedAt,
+        createdAt: mockNewMember.createdAt,
+        updatedAt: mockNewMember.updatedAt,
+        userName: mockNewUser.name,
+        userEmail: mockNewUser.email,
+      });
     });
 
-    it('should throw ForbiddenException if user does not have permission', async () => {
-      const workspaceId = 'workspace-1';
-      const userId = 'user-1';
-      const addMemberDto: AddMemberDto = {
-        userId: 'user-2',
-        role: WorkspaceRole.EDITOR,
-      };
+    it('사용자가 존재하지 않으면 NotFoundException을 던진다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(mockMember);
+      userRepository.findById.mockResolvedValue(null);
 
-      const nonManagerMember = {
-        ...mockMember,
-        role: WorkspaceRole.VIEWER,
-      };
+      // When & Then
+      await expect(service.addMember(mockWorkspaceId, addMemberDto, mockUserId))
+        .rejects.toThrow(NotFoundException);
+    });
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(nonManagerMember);
+    it('이미 멤버인 경우 ConflictException을 던진다', async () => {
+      // Given
+      const existingMember = { ...mockMember, userId: mockMemberUserId };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember) // 현재 사용자 권한 확인
+        .mockResolvedValueOnce(existingMember); // 기존 멤버 확인
 
-      await expect(service.addMember(workspaceId, addMemberDto, userId)).rejects.toThrow(
-        '멤버를 추가할 권한이 없습니다.'
-      );
+      userRepository.findById.mockResolvedValue(mockUser);
+
+      // When & Then
+      await expect(service.addMember(mockWorkspaceId, addMemberDto, mockUserId))
+        .rejects.toThrow(ConflictException);
+    });
+
+    it('소유자 역할 추가 시 이미 소유자가 있으면 ConflictException을 던진다', async () => {
+      // Given
+      const ownerDto = { ...addMemberDto, role: WorkspaceRole.OWNER };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(null);
+      
+      userRepository.findById.mockResolvedValue(mockUser);
+      workspaceMemberRepository.hasOwner.mockResolvedValue(true);
+
+      // When & Then
+      await expect(service.addMember(mockWorkspaceId, ownerDto, mockUserId))
+        .rejects.toThrow(ConflictException);
     });
   });
 
   describe('updateMemberRole', () => {
-    it('should update member role if user has permission', async () => {
-      const workspaceId = 'workspace-1';
-      const memberId = 'member-1';
-      const userId = 'user-1';
-      const updateMemberRoleDto: UpdateMemberRoleDto = {
-        role: WorkspaceRole.ADMIN,
-      };
+    const updateMemberRoleDto: UpdateMemberRoleDto = {
+      role: WorkspaceRole.ADMIN,
+    };
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(mockMember);
-      workspaceMemberRepository.findById.mockResolvedValue(mockMember);
-      workspaceMemberRepository.update.mockResolvedValue(mockMember);
+    it('멤버 역할을 성공적으로 변경한다', async () => {
+      // Given
+      const targetMemberData = { ...mockMember, userId: mockMemberUserId };
+      const updatedMember = { ...targetMemberData, role: WorkspaceRole.ADMIN };
 
-      const result = await service.updateMemberRole(workspaceId, memberId, updateMemberRoleDto, userId);
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember) // 현재 사용자 권한 확인
+        .mockResolvedValueOnce(targetMemberData); // 대상 멤버 확인
 
-      expect(workspaceMemberRepository.update).toHaveBeenCalledWith(memberId, { role: updateMemberRoleDto.role });
-      expect(result).toBeDefined();
+      workspaceMemberRepository.hasOwner.mockResolvedValue(false);
+      transactionUtil.execute.mockImplementation(async (callback) => {
+        workspaceMemberRepository.update.mockResolvedValue(updatedMember);
+        return callback({});
+      });
+      userRepository.findById.mockResolvedValue(mockUser);
+
+      // When
+      const result = await service.updateMemberRole(
+        mockWorkspaceId,
+        mockMemberUserId,
+        updateMemberRoleDto,
+        mockUserId
+      );
+
+      // Then
+      expect(result.role).toBe(WorkspaceRole.ADMIN);
     });
 
-    it('should throw ForbiddenException if user does not have permission', async () => {
-      const workspaceId = 'workspace-1';
-      const memberId = 'member-1';
-      const userId = 'user-1';
-      const updateMemberRoleDto: UpdateMemberRoleDto = {
-        role: WorkspaceRole.ADMIN,
-      };
+    it('대상 멤버가 존재하지 않으면 NotFoundException을 던진다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(null);
 
-      const nonManagerMember = {
-        ...mockMember,
-        role: WorkspaceRole.VIEWER,
-      };
+      // When & Then
+      await expect(service.updateMemberRole(
+        mockWorkspaceId,
+        mockMemberUserId,
+        updateMemberRoleDto,
+        mockUserId
+      )).rejects.toThrow(NotFoundException);
+    });
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(nonManagerMember);
+    it('소유자의 역할을 변경하려 하면 ForbiddenException을 던진다', async () => {
+      // Given
+      const ownerMemberData = { ...mockMember, role: WorkspaceRole.OWNER };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(ownerMemberData);
 
-      await expect(service.updateMemberRole(workspaceId, memberId, updateMemberRoleDto, userId)).rejects.toThrow(
-        '멤버 역할을 변경할 권한이 없습니다.'
-      );
+      // When & Then
+      await expect(service.updateMemberRole(
+        mockWorkspaceId,
+        mockMemberUserId,
+        updateMemberRoleDto,
+        mockUserId
+      )).rejects.toThrow(ForbiddenException);
+    });
+
+    it('소유자로 변경 시 이미 소유자가 있으면 ConflictException을 던진다', async () => {
+      // Given
+      const ownerDto = { role: WorkspaceRole.OWNER };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(mockMember);
+      
+      workspaceMemberRepository.hasOwner.mockResolvedValue(true);
+
+      // When & Then
+      await expect(service.updateMemberRole(
+        mockWorkspaceId,
+        mockMemberUserId,
+        ownerDto,
+        mockUserId
+      )).rejects.toThrow(ConflictException);
     });
   });
 
   describe('removeMember', () => {
-    it('should remove member if user has permission', async () => {
-      const workspaceId = 'workspace-1';
-      const memberId = 'member-1';
-      const userId = 'user-1';
+    it('멤버를 성공적으로 제거한다', async () => {
+      // Given
+      const targetMemberData = { ...mockMember, userId: mockMemberUserId };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(targetMemberData);
+      
+      workspaceMemberRepository.delete.mockResolvedValue(undefined);
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(mockMember);
-      workspaceMemberRepository.findById.mockResolvedValue(mockMember);
-      workspaceMemberRepository.delete.mockResolvedValue(true);
+      // When
+      await service.removeMember(mockWorkspaceId, mockMemberUserId, mockUserId);
 
-      await service.removeMember(workspaceId, memberId, userId);
-
-      expect(workspaceMemberRepository.delete).toHaveBeenCalledWith(memberId);
+      // Then
+      expect(workspaceMemberRepository.delete).toHaveBeenCalledWith(targetMemberData.id);
     });
 
-    it('should throw ForbiddenException if user does not have permission', async () => {
-      const workspaceId = 'workspace-1';
-      const memberId = 'member-1';
-      const userId = 'user-1';
+    it('대상 멤버가 존재하지 않으면 NotFoundException을 던진다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(null);
 
-      const nonManagerMember = {
-        ...mockMember,
-        role: WorkspaceRole.VIEWER,
-      };
+      // When & Then
+      await expect(service.removeMember(mockWorkspaceId, mockMemberUserId, mockUserId))
+        .rejects.toThrow(NotFoundException);
+    });
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
-      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(nonManagerMember);
+    it('소유자를 제거하려 하면 ForbiddenException을 던진다', async () => {
+      // Given
+      const ownerMemberData = { ...mockMember, role: WorkspaceRole.OWNER };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(ownerMemberData);
 
-      await expect(service.removeMember(workspaceId, memberId, userId)).rejects.toThrow(
-        '멤버를 제거할 권한이 없습니다.'
-      );
+      // When & Then
+      await expect(service.removeMember(mockWorkspaceId, mockMemberUserId, mockUserId))
+        .rejects.toThrow(ForbiddenException);
+    });
+
+    it('자신을 제거하려 하면 ForbiddenException을 던진다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(mockMember);
+
+      // When & Then
+      await expect(service.removeMember(mockWorkspaceId, mockUserId, mockUserId))
+        .rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('getWorkspaceMembers', () => {
-    it('should return workspace members if user has permission', async () => {
-      const workspaceId = 'workspace-1';
-      const userId = 'user-1';
-
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
+    it('워크스페이스 멤버 목록을 성공적으로 조회한다', async () => {
+      // Given
+      const members = [mockMember];
+      
       workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(mockMember);
-      workspaceMemberRepository.findByWorkspace.mockResolvedValue([mockMember]);
+      workspaceMemberRepository.findByWorkspace.mockResolvedValue(members);
+      userRepository.findById.mockResolvedValue(mockUser);
 
-      const result = await service.getWorkspaceMembers(workspaceId, userId);
+      // When
+      const result = await service.getWorkspaceMembers(mockWorkspaceId, mockUserId);
 
-      expect(workspaceMemberRepository.findByWorkspace).toHaveBeenCalledWith(workspaceId);
+      // Then
       expect(result).toHaveLength(1);
+      expect(result[0]).toEqual({
+        id: mockMember.id,
+        workspaceId: mockMember.workspaceId,
+        userId: mockMember.userId,
+        role: mockMember.role,
+        isActive: mockMember.isActive,
+        joinedAt: mockMember.joinedAt,
+        createdAt: mockMember.createdAt,
+        updatedAt: mockMember.updatedAt,
+        userName: mockUser.name,
+        userEmail: mockUser.email,
+      });
+    });
+  });
+
+  describe('getMember', () => {
+    it('특정 멤버 정보를 성공적으로 조회한다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember) // 권한 확인
+        .mockResolvedValueOnce(mockMember); // 대상 멤버 조회
+      
+      userRepository.findById.mockResolvedValue(mockUser);
+
+      // When
+      const result = await service.getMember(mockWorkspaceId, mockMemberUserId, mockUserId);
+
+      // Then
+      expect(result).toEqual({
+        id: mockMember.id,
+        workspaceId: mockMember.workspaceId,
+        userId: mockMember.userId,
+        role: mockMember.role,
+        isActive: mockMember.isActive,
+        joinedAt: mockMember.joinedAt,
+        createdAt: mockMember.createdAt,
+        updatedAt: mockMember.updatedAt,
+        userName: mockUser.name,
+        userEmail: mockUser.email,
+      });
     });
 
-    it('should throw ForbiddenException if user does not have permission', async () => {
-      const workspaceId = 'workspace-1';
-      const userId = 'user-1';
+    it('대상 멤버가 존재하지 않으면 NotFoundException을 던진다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(null);
 
-      workspaceRepository.findById.mockResolvedValue(mockWorkspace);
+      // When & Then
+      await expect(service.getMember(mockWorkspaceId, mockMemberUserId, mockUserId))
+        .rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('deactivateMember', () => {
+    it('멤버를 성공적으로 비활성화한다', async () => {
+      // Given
+      const targetMemberData = { ...mockMember, userId: mockMemberUserId };
+      const deactivatedMember = { ...targetMemberData, isActive: false };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(targetMemberData);
+      
+      workspaceMemberRepository.deactivate.mockResolvedValue(deactivatedMember);
+      userRepository.findById.mockResolvedValue(mockUser);
+
+      // When
+      const result = await service.deactivateMember(mockWorkspaceId, mockMemberUserId, mockUserId);
+
+      // Then
+      expect(result.isActive).toBe(false);
+      expect(workspaceMemberRepository.deactivate).toHaveBeenCalledWith(targetMemberData.id);
+    });
+
+    it('소유자를 비활성화하려 하면 ForbiddenException을 던진다', async () => {
+      // Given
+      const ownerMemberData = { ...mockMember, role: WorkspaceRole.OWNER };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(ownerMemberData);
+
+      // When & Then
+      await expect(service.deactivateMember(mockWorkspaceId, mockMemberUserId, mockUserId))
+        .rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('activateMember', () => {
+    it('멤버를 성공적으로 활성화한다', async () => {
+      // Given
+      const targetMemberData = { ...mockMember, userId: mockMemberUserId, isActive: false };
+      const activatedMember = { ...targetMemberData, isActive: true };
+      
+      workspaceMemberRepository.findByWorkspaceAndUser
+        .mockResolvedValueOnce(mockMember)
+        .mockResolvedValueOnce(targetMemberData);
+      
+      workspaceMemberRepository.activate.mockResolvedValue(activatedMember);
+      userRepository.findById.mockResolvedValue(mockUser);
+
+      // When
+      const result = await service.activateMember(mockWorkspaceId, mockMemberUserId, mockUserId);
+
+      // Then
+      expect(result.isActive).toBe(true);
+      expect(workspaceMemberRepository.activate).toHaveBeenCalledWith(targetMemberData.id);
+    });
+  });
+
+  describe('getMemberWithPermissionCheck', () => {
+    it('권한이 있는 멤버를 반환한다', async () => {
+      // Given
+      workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(mockMember);
+
+      // When
+      const result = await service['getMemberWithPermissionCheck'](
+        mockWorkspaceId,
+        mockUserId,
+        'canViewMembers'
+      );
+
+      // Then
+      expect(result).toBeInstanceOf(WorkspaceMember);
+    });
+
+    it('멤버가 존재하지 않으면 ForbiddenException을 던진다', async () => {
+      // Given
       workspaceMemberRepository.findByWorkspaceAndUser.mockResolvedValue(null);
 
-      await expect(service.getWorkspaceMembers(workspaceId, userId)).rejects.toThrow(
-        '워크스페이스에 접근할 권한이 없습니다.'
-      );
+      // When & Then
+      await expect(service['getMemberWithPermissionCheck'](
+        mockWorkspaceId,
+        mockUserId,
+        'canViewMembers'
+      )).rejects.toThrow(ForbiddenException);
     });
   });
 });

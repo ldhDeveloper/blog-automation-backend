@@ -45,6 +45,29 @@ export class AuthService {
     }
   }
 
+  async validateUserFromSupabase(payload: any): Promise<User | null> {
+    try {
+      // Supabase JWT 페이로드에서 직접 사용자 정보 추출
+      const userMetadata = payload.user_metadata || {};
+      const appMetadata = payload.app_metadata || {};
+      
+      // 역할 정보 추출 (기본값: MEMBER)
+      const role = userMetadata.role || UserRole.MEMBER;
+
+      return {
+        id: payload.sub,
+        email: payload.email,
+        name: userMetadata.full_name || userMetadata.name || payload.email.split('@')[0],
+        role: role as UserRole,
+        workspaceId: userMetadata.workspaceId,
+        createdAt: new Date(payload.iat * 1000), // JWT iat는 초 단위
+        updatedAt: new Date(payload.iat * 1000),
+      };
+    } catch (error) {
+      throw new UnauthorizedException('사용자 검증에 실패했습니다.');
+    }
+  }
+
   async generateToken(user: User): Promise<string> {
     const payload: AuthPayload = {
       sub: user.id,

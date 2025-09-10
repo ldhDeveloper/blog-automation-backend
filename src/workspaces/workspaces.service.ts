@@ -62,6 +62,25 @@ export class WorkspacesService {
     return workspaceResponses;
   }
 
+  async getCurrentWorkspace(userId: string): Promise<WorkspaceResponseDto> {
+    const workspaces = await this.workspaceRepository.findByUserId(userId);
+    
+    if (workspaces.length === 0) {
+      throw new NotFoundException('기본 워크스페이스를 찾을 수 없습니다.');
+    }
+
+    // 첫 번째 워크스페이스를 현재 워크스페이스로 반환
+    const currentWorkspace = workspaces[0];
+    const member = await this.workspaceMemberRepository.findByWorkspaceAndUser(currentWorkspace.id, userId);
+    const memberCount = await this.workspaceMemberRepository.countByWorkspace(currentWorkspace.id);
+    
+    return this.mapToWorkspaceResponseDto(
+      currentWorkspace,
+      member?.role as WorkspaceRole || null,
+      memberCount
+    );
+  }
+
   async findWorkspaceById(id: string, userId: string): Promise<WorkspaceResponseDto> {
     const workspace = await this.workspaceRepository.findById(id);
     if (!workspace) {

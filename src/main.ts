@@ -10,7 +10,7 @@ import { MetricsMiddleware } from './infrastructure/monitoring/metrics.middlewar
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('api');
+  // app.setGlobalPrefix('api');
   // 전역 예외 필터 적용
   const loggerService = app.get(LoggerService);
   const errorClassificationService = app.get(ErrorClassificationService);

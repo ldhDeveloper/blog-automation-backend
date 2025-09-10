@@ -5,7 +5,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { PermissionService } from './permission.service';
 import { JwtStrategy } from '../../infrastructure/auth/jwt.strategy';
+import { SupabaseJwtStrategy } from '../../infrastructure/auth/supabase-jwt.strategy';
 import { JwtAuthGuard } from '../../infrastructure/auth/auth.guard';
+import { SupabaseJwtGuard } from '../../infrastructure/auth/supabase-jwt.guard';
 import { RoleGuard } from '../../infrastructure/auth/role.guard';
 import { WorkspaceGuard } from '../../infrastructure/auth/workspace.guard';
 import { PermissionGuard } from '../../infrastructure/auth/permission.guard';
@@ -28,8 +30,10 @@ import { AuthController } from '../../interfaces/auth/auth.controller';
   providers: [
     AuthService, 
     PermissionService, 
-    JwtStrategy, 
-    JwtAuthGuard, 
+    JwtStrategy,
+    SupabaseJwtStrategy,
+    JwtAuthGuard,
+    SupabaseJwtGuard,
     RoleGuard, 
     WorkspaceGuard, 
     PermissionGuard
@@ -38,7 +42,8 @@ import { AuthController } from '../../interfaces/auth/auth.controller';
   exports: [
     AuthService, 
     PermissionService, 
-    JwtAuthGuard, 
+    JwtAuthGuard,
+    SupabaseJwtGuard,
     RoleGuard, 
     WorkspaceGuard, 
     PermissionGuard

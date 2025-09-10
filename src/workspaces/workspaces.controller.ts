@@ -13,7 +13,7 @@ import {
   UseInterceptors
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../infrastructure/auth/auth.guard';
+import { SupabaseJwtGuard } from '../infrastructure/auth/supabase-jwt.guard';
 import { CurrentUser } from '../infrastructure/auth/current-user.decorator';
 import { WorkspacePermissionGuard } from '../infrastructure/auth/guards/workspace-permission.guard';
 import { WorkspaceOwnerGuard } from '../infrastructure/auth/guards/workspace-owner.guard';
@@ -34,7 +34,7 @@ import {
 
 @ApiTags('workspaces')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, WorkspacePermissionGuard)
+@UseGuards(SupabaseJwtGuard)
 @Controller('workspaces')
 export class WorkspacesController {
   constructor(private readonly workspacesService: WorkspacesService) {}
@@ -77,6 +77,20 @@ export class WorkspacesController {
     @CurrentUser('id') userId: string
   ): Promise<WorkspaceResponseDto[]> {
     return this.workspacesService.findAllWorkspaces(userId);
+  }
+
+  @Get('current')
+  @ApiOperation({ summary: '현재 사용자의 기본 워크스페이스 조회' })
+  @ApiResponse({ 
+    status: 200, 
+    description: '현재 사용자의 기본 워크스페이스를 성공적으로 조회했습니다.',
+    type: WorkspaceResponseDto
+  })
+  @ApiResponse({ status: 404, description: '기본 워크스페이스를 찾을 수 없습니다.' })
+  async getCurrentWorkspace(
+    @CurrentUser('id') userId: string
+  ): Promise<WorkspaceResponseDto> {
+    return this.workspacesService.getCurrentWorkspace(userId);
   }
 
   @Get(':id')

@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
-import * as request from 'supertest';
+import request from 'supertest';
 import { WorkspacesModule } from './workspaces.module';
 import { DrizzleModule } from '../infrastructure/database/drizzle.module';
 import { AuthModule } from '../application/auth/auth.module';

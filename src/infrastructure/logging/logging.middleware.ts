@@ -19,6 +19,8 @@ export class LoggingMiddleware implements NestMiddleware {
       ip: req.ip || req.connection.remoteAddress,
       timestamp: new Date().toISOString(),
       type: 'REQUEST',
+      headers: req.headers,
+      body: req.body,
     });
 
     // 응답 완료 시 로깅
