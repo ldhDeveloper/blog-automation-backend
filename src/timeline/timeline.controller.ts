@@ -10,7 +10,7 @@ import {
   HttpStatus,
   HttpException
 } from '@nestjs/common';
-import { Response, Request } from 'express';
+import type { Response, Request } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { TimelineService, TimelineEvent } from './timeline.service';
 import { SupabaseJwtGuard } from '../infrastructure/auth/supabase-jwt.guard';
@@ -112,9 +112,9 @@ export class TimelineController {
   })
   async streamTimelineEvents(
     @Param('postId') postId: string,
-    @Query('lastEventId') lastEventId?: string,
     @Res() res: Response,
     @Req() req: Request,
+    @Query('lastEventId') lastEventId?: string,
     @CurrentUser('id') userId?: string
   ): Promise<void> {
     try {

@@ -213,8 +213,65 @@
           2,
           3
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "in-progress",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "채널 관리 모듈 및 엔티티 구조 설계",
+            "description": "WordPress 채널 관리에 필요한 NestJS 모듈, 컨트롤러, 서비스, 엔티티 구조를 설계하고 생성한다.",
+            "dependencies": [],
+            "details": "NestJS CLI를 사용해 channels 모듈, 컨트롤러, 서비스를 생성하고, 채널 엔티티(플랫폼, 자격 증명 등) 구조를 정의한다.",
+            "status": "done",
+            "testStrategy": "모듈, 컨트롤러, 서비스가 정상적으로 생성되고 의존성 주입이 올바르게 동작하는지 유닛 테스트 수행"
+          },
+          {
+            "id": 2,
+            "title": "채널 CRUD REST API 엔드포인트 구현",
+            "description": "WordPress 채널의 생성, 조회, 수정, 삭제를 위한 REST API 엔드포인트를 구현한다.",
+            "dependencies": [
+              "4.1"
+            ],
+            "details": "GET /api/channels, POST /api/channels, PUT /api/channels/:id, DELETE /api/channels/:id 엔드포인트를 컨트롤러에 구현하고, 서비스 로직과 연동한다.",
+            "status": "done",
+            "testStrategy": "각 엔드포인트별 정상/비정상 요청에 대한 통합 테스트 및 Swagger 문서화"
+          },
+          {
+            "id": 3,
+            "title": "자격 증명 암호화/복호화 유틸리티 개발",
+            "description": "AES256 및 KMS를 활용해 채널 자격 증명 정보를 안전하게 암호화/복호화하는 유틸리티를 구현한다.",
+            "dependencies": [
+              "4.1"
+            ],
+            "details": "자격 증명 저장 시 암호화, 조회 시 복호화가 자동으로 적용되도록 서비스 계층에 유틸리티를 통합한다.\n<info added on 2025-09-11T06:04:21.610Z>\n# 자격 증명 암호화/복호화 유틸리티 개발 완료\n\n## 완료된 작업\n1. **EncryptionService 구현**\n   - AES-256-GCM 암호화 알고리즘 사용\n   - 자격 증명 암호화/복호화 기능\n   - 암호화 상태 확인 기능\n   - 에러 처리 및 로깅\n\n2. **WordPressValidationService 구현**\n   - WordPress API 연결 검증\n   - 사이트 정보 조회\n   - 포스트 생성 테스트\n   - 다양한 에러 케이스 처리\n\n3. **단위 테스트 완료**\n   - EncryptionService: 8개 테스트 통과\n   - WordPressValidationService: 12개 테스트 통과\n   - 모든 에러 케이스 및 엣지 케이스 커버\n\n## 기술적 세부사항\n- **암호화**: AES-256-GCM 알고리즘으로 민감한 자격 증명 보호\n- **검증**: WordPress REST API를 통한 연결 및 권한 검증\n- **에러 처리**: 네트워크 오류, API 오류, 잘못된 데이터 형식 등 모든 케이스 처리\n- **로깅**: Winston을 통한 구조화된 로깅\n\n## 테스트 결과\n- **총 52개 테스트 통과**\n- **5개 테스트 스위트 모두 성공**\n- **커버리지**: 모든 주요 기능 및 에러 케이스 포함\n</info added on 2025-09-11T06:04:21.610Z>",
+            "status": "done",
+            "testStrategy": "암호화/복호화 유닛 테스트 및 잘못된 키/데이터 입력 시 예외 처리 테스트"
+          },
+          {
+            "id": 4,
+            "title": "워크스페이스 접근 권한 및 WordPress API 연결 검증",
+            "description": "워크스페이스 접근 권한 검증 로직과 WordPress API 자격 증명 유효성 검증 로직을 통합한다.",
+            "dependencies": [
+              "4.2",
+              "4.3"
+            ],
+            "details": "채널 생성/수정/삭제 시 워크스페이스 권한을 확인하고, WordPress API에 실제 연결하여 자격 증명 유효성을 검증한다.",
+            "status": "done",
+            "testStrategy": "권한 없는 사용자 요청, 잘못된 자격 증명 입력 등 다양한 시나리오에 대한 통합 테스트"
+          },
+          {
+            "id": 5,
+            "title": "엔드포인트 및 암호화 기능 통합 테스트 및 에러 처리",
+            "description": "전체 엔드포인트, 암호화/복호화, 권한 및 연결 검증 로직의 통합 테스트와 에러 처리 로직을 구현한다.",
+            "dependencies": [
+              "4.2",
+              "4.3",
+              "4.4"
+            ],
+            "details": "API 통합 테스트, 모의 WordPress API 연결 테스트, 잘못된 입력/권한/자격 증명에 대한 에러 응답 처리 및 로깅을 구현한다.\n<info added on 2025-09-11T06:25:04.250Z>\n통합 테스트 개선 작업 진행 상황:\n\n1. **테스트 데이터 설정 개선**:\n   - 권한 테스트용 워크스페이스 생성 로직 구현 완료\n   - 권한 테스트용 채널 및 삭제 테스트용 채널 생성 로직 추가\n   - cleanupTestData 함수 수정하여 모든 테스트 데이터가 테스트 종료 후 정리되도록 개선\n\n2. **ChannelsService 기능 개선**:\n   - updateChannel 메서드에 채널 설명(description) 업데이트 기능 추가\n   - createChannel 메서드에 workspaceId 유효성 검증 로직 구현\n\n3. **EncryptionService 안정성 강화**:\n   - decryptCredentials 메서드에 null/undefined 입력값에 대한 검증 로직 추가하여 예외 처리 개선\n\n4. **현재 해결 중인 문제**:\n   - 외래 키 제약 조건 위반으로 인한 테스트 실패 문제 디버깅 중\n   - 테스트 데이터 생성 및 삭제 순서 최적화 작업 진행 중\n\n5. **다음 단계**:\n   - 모든 수정사항 적용 후 전체 테스트 스위트 재실행 예정\n   - 에러 응답 형식 표준화 및 로깅 개선 작업 진행 예정\n</info added on 2025-09-11T06:25:04.250Z>",
+            "status": "in-progress",
+            "testStrategy": "정상/비정상 플로우에 대한 통합 테스트, 에러 발생 시 구조화된 오류 응답 및 로깅 검증"
+          }
+        ]
       },
       {
         "id": 5,
@@ -421,7 +478,7 @@
     ],
     "metadata": {
       "created": "2025-09-05T09:08:11.354Z",
-      "updated": "2025-09-10T12:10:32.679Z",
+      "updated": "2025-09-11T06:09:19.256Z",
       "description": "Tasks for master context"
     }
   }

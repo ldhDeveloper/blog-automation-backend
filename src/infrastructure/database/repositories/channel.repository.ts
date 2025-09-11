@@ -55,11 +55,11 @@ export class ChannelRepository extends BaseRepository {
   /**
    * 플랫폼별 채널 조회
    */
-  async findByPlatform(platform: string): Promise<Channel[]> {
+  async findByPlatform(platform: 'wordpress'): Promise<Channel[]> {
     return await this.drizzle.db
       .select()
       .from(channels)
-      .where(eq(channels.platform, platform as any))
+      .where(eq(channels.platform, platform))
       .orderBy(channels.createdAt);
   }
 

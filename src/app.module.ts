@@ -14,6 +14,7 @@ import { AuditLogModule } from './infrastructure/audit/audit-log.module';
 import { WebhooksModule } from './infrastructure/webhooks/webhooks.module';
 import { MonitoringModule } from './infrastructure/monitoring/monitoring.module';
 import { TimelineModule } from './timeline/timeline.module';
+import { ChannelsModule } from './channels/channels.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { TimelineModule } from './timeline/timeline.module';
     WebhooksModule,
     MonitoringModule,
     TimelineModule,
+    ChannelsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

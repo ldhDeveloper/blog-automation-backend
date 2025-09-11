@@ -31,8 +31,7 @@ export class TimelineEventDto {
   @ApiProperty({ 
     description: '이벤트 메타데이터',
     nullable: true,
-    required: false,
-    type: 'object'
+    required: false
   })
   metadata?: Record<string, any> | null;
 

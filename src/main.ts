@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './infrastructure/filters/global-exception.filter';
 import { LoggingMiddleware } from './infrastructure/logging/logging.middleware';
@@ -11,6 +12,14 @@ import { MetricsMiddleware } from './infrastructure/monitoring/metrics.middlewar
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   // app.setGlobalPrefix('api');
+  
+  // 전역 유효성 검사 파이프 적용
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }));
+  
   // 전역 예외 필터 적용
   const loggerService = app.get(LoggerService);
   const errorClassificationService = app.get(ErrorClassificationService);
