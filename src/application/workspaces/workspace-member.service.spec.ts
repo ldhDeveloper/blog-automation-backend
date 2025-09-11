@@ -86,7 +86,7 @@ describe('WorkspaceMemberService', () => {
   describe('addMember', () => {
     const addMemberDto: AddMemberDto = {
       userId: mockMemberUserId,
-      role: WorkspaceRole.MEMBER,
+      role: WorkspaceRole.EDITOR,
     };
 
     it('새로운 멤버를 성공적으로 추가한다', async () => {
@@ -260,7 +260,7 @@ describe('WorkspaceMemberService', () => {
         .mockResolvedValueOnce(mockMember)
         .mockResolvedValueOnce(targetMemberData);
       
-      workspaceMemberRepository.delete.mockResolvedValue(undefined);
+      workspaceMemberRepository.delete.mockResolvedValue(true);
 
       // When
       await service.removeMember(mockWorkspaceId, mockMemberUserId, mockUserId);

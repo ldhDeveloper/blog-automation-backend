@@ -5,7 +5,7 @@ import { WorkspaceMemberRepository } from '../infrastructure/database/repositori
 import { EncryptionService } from './services/encryption.service';
 import { WordPressValidationService } from './services/wordpress-validation.service';
 import { Channel } from '../domain/entities/channel.entity';
-import { ChannelPlatform, ChannelStatus, WorkspaceRole } from '../domain/entities/channel.entity';
+import { ChannelPlatform, ChannelStatus } from '../domain/entities/channel.entity';
 import { CreateChannelDto } from './dto/channel.dto';
 
 describe('ChannelsService', () => {
@@ -20,12 +20,15 @@ describe('ChannelsService', () => {
     'Test Channel',
     ChannelPlatform.WORDPRESS,
     'workspace-1',
-    'encrypted-credentials-string',
+    'encrypted-credentials-string' as any,
     ChannelStatus.ACTIVE,
     true,
     new Date(),
+    undefined,
+    'Test description',
+    {},
     new Date(),
-    null,
+    new Date(),
   );
 
   beforeEach(async () => {
@@ -121,7 +124,7 @@ describe('ChannelsService', () => {
 
       const workspaceId = 'workspace-1';
       const userId = 'user-1';
-      const encryptedCredentials = 'encrypted-credentials';
+      const encryptedCredentials = {} as any;
 
       encryptionService.encryptCredentials.mockResolvedValue(encryptedCredentials);
       wordPressValidationService.validateCredentials.mockResolvedValue(true);
@@ -133,9 +136,9 @@ describe('ChannelsService', () => {
         status: 'active',
         isActive: true,
       } as any);
-      channelRepository.create.mockResolvedValue(mockChannel);
+      channelRepository.create.mockResolvedValue(mockChannel as any);
 
-      const result = await service.createChannel(createChannelDto, workspaceId, userId);
+      const result = await service.createChannel(createChannelDto, userId);
 
       expect(encryptionService.encryptCredentials).toHaveBeenCalledWith(createChannelDto.credentials);
       expect(wordPressValidationService.validateCredentials).toHaveBeenCalledWith(createChannelDto.credentials);
@@ -162,10 +165,10 @@ describe('ChannelsService', () => {
       const workspaceId = 'workspace-1';
       const userId = 'user-1';
 
-      encryptionService.encryptCredentials.mockResolvedValue('encrypted-credentials');
+      encryptionService.encryptCredentials.mockResolvedValue('encrypted-credentials' as any);
       wordPressValidationService.validateCredentials.mockResolvedValue(false);
 
-      await expect(service.createChannel(createChannelDto, workspaceId, userId)).rejects.toThrow(
+      await expect(service.createChannel(createChannelDto, userId)).rejects.toThrow(
         'WordPress 자격 증명이 유효하지 않습니다.',
       );
     });
@@ -177,7 +180,7 @@ describe('ChannelsService', () => {
       const userId = 'user-1';
       const channels = [mockChannel];
 
-      channelRepository.findByWorkspaceId.mockResolvedValue(channels);
+      channelRepository.findByWorkspaceId.mockResolvedValue(channels as any);
       channelRepository.countByWorkspace.mockResolvedValue(1);
 
       const result = await service.getChannelsByWorkspace(workspaceId, userId);
@@ -202,7 +205,7 @@ describe('ChannelsService', () => {
       const channelId = 'channel-1';
       const userId = 'user-1';
 
-      channelRepository.findById.mockResolvedValue(mockChannel);
+      channelRepository.findById.mockResolvedValue(mockChannel as any);
 
       const result = await service.getChannelById(channelId, userId);
 
@@ -239,10 +242,10 @@ describe('ChannelsService', () => {
 
       const updatedChannel = { ...mockChannel, name: 'Updated Channel' };
 
-      channelRepository.findById.mockResolvedValue(mockChannel);
-      encryptionService.encryptCredentials.mockResolvedValue('new-encrypted-credentials');
+      channelRepository.findById.mockResolvedValue(mockChannel as any);
+      encryptionService.encryptCredentials.mockResolvedValue('new-encrypted-credentials' as any);
       wordPressValidationService.validateCredentials.mockResolvedValue(true);
-      channelRepository.update.mockResolvedValue(updatedChannel);
+      channelRepository.update.mockResolvedValue(updatedChannel as any);
 
       const result = await service.updateChannel(channelId, updateData, userId);
 
@@ -275,7 +278,7 @@ describe('ChannelsService', () => {
       const channelId = 'channel-1';
       const userId = 'user-1';
 
-      channelRepository.findById.mockResolvedValue(mockChannel);
+      channelRepository.findById.mockResolvedValue(mockChannel as any);
       channelRepository.delete.mockResolvedValue(true);
 
       await service.deleteChannel(channelId, userId);
@@ -303,16 +306,17 @@ describe('ChannelsService', () => {
         username: 'testuser',
         password: 'testpass',
       };
+      const credentials = 'encrypted-credentials-string' as any;
 
-      channelRepository.findById.mockResolvedValue(mockChannel);
+      channelRepository.findById.mockResolvedValue(mockChannel as any);
       encryptionService.decryptCredentials.mockResolvedValue(decryptedCredentials);
       wordPressValidationService.validateCredentials.mockResolvedValue(true);
-      channelRepository.updateStatus.mockResolvedValue(undefined);
+      channelRepository.updateStatus.mockResolvedValue(undefined as any);
 
       const result = await service.testChannelConnection(channelId, userId);
 
       expect(channelRepository.findById).toHaveBeenCalledWith(channelId);
-      expect(encryptionService.decryptCredentials).toHaveBeenCalledWith(mockChannel.credentials);
+      expect(encryptionService.decryptCredentials).toHaveBeenCalledWith(credentials as any);
       expect(wordPressValidationService.validateCredentials).toHaveBeenCalledWith(decryptedCredentials);
       expect(result).toEqual({
         success: true,
@@ -338,10 +342,10 @@ describe('ChannelsService', () => {
         password: 'wrongpass',
       };
 
-      channelRepository.findById.mockResolvedValue(mockChannel);
+      channelRepository.findById.mockResolvedValue(mockChannel as any);
       encryptionService.decryptCredentials.mockResolvedValue(decryptedCredentials);
       wordPressValidationService.validateCredentials.mockResolvedValue(false);
-      channelRepository.updateStatus.mockResolvedValue(undefined);
+      channelRepository.updateStatus.mockResolvedValue(undefined as any);
 
       const result = await service.testChannelConnection(channelId, userId);
 

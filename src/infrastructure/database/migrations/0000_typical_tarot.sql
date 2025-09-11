@@ -1,5 +1,9 @@
+CREATE TYPE "public"."channel_platform" AS ENUM('wordpress', 'medium', 'hashnode', 'dev_to');--> statement-breakpoint
+CREATE TYPE "public"."channel_status" AS ENUM('active', 'inactive', 'error', 'pending');--> statement-breakpoint
 CREATE TYPE "public"."platform" AS ENUM('wordpress');--> statement-breakpoint
+CREATE TYPE "public"."status" AS ENUM('active', 'inactive', 'error', 'connecting', 'pending');--> statement-breakpoint
 CREATE TYPE "public"."content_status" AS ENUM('draft', 'generating', 'ready', 'published', 'failed');--> statement-breakpoint
+CREATE TYPE "public"."user_role" AS ENUM('admin', 'member', 'guest', 'owner');--> statement-breakpoint
 CREATE TYPE "public"."workspace_role" AS ENUM('owner', 'admin', 'editor', 'viewer');--> statement-breakpoint
 CREATE TYPE "public"."job_status" AS ENUM('pending', 'running', 'completed', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."job_type" AS ENUM('content_generation', 'content_publish', 'content_sync', 'ai_analysis', 'scheduled_publish');--> statement-breakpoint
@@ -11,7 +15,11 @@ CREATE TABLE "channels" (
 	"description" text,
 	"platform" "platform" DEFAULT 'wordpress' NOT NULL,
 	"config" jsonb,
+	"credentials" jsonb,
 	"is_active" boolean DEFAULT true NOT NULL,
+	"status" "status" DEFAULT 'active' NOT NULL,
+	"last_connected_at" timestamp,
+	"last_error" text,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
@@ -42,6 +50,8 @@ CREATE TABLE "users" (
 	"name" varchar(255),
 	"avatar" varchar(500),
 	"bio" text,
+	"role" "user_role" DEFAULT 'owner' NOT NULL,
+	"workspace_id" uuid,
 	"is_active" boolean DEFAULT true,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL,

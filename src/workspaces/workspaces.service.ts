@@ -46,6 +46,22 @@ export class WorkspacesService {
   async findAllWorkspaces(userId: string): Promise<WorkspaceResponseDto[]> {
     const workspaces = await this.workspaceRepository.findByUserId(userId);
     
+    // 워크스페이스가 없으면 자동으로 생성
+    if (workspaces.length === 0) {
+      console.log(`사용자 ${userId}의 워크스페이스가 없습니다. 자동 생성 중...`);
+      
+      // 사용자 정보 조회
+      const user = await this.userRepository.findById(userId);
+      if (!user) {
+        throw new NotFoundException('사용자를 찾을 수 없습니다.');
+      }
+
+      // 기본 워크스페이스 생성
+      const defaultWorkspace = await this.createDefaultWorkspace(userId, user.name || user.email);
+      
+      return [defaultWorkspace];
+    }
+    
     const workspaceResponses = await Promise.all(
       workspaces.map(async (workspace) => {
         const member = await this.workspaceMemberRepository.findByWorkspaceAndUser(workspace.id, userId);
@@ -66,7 +82,19 @@ export class WorkspacesService {
     const workspaces = await this.workspaceRepository.findByUserId(userId);
     
     if (workspaces.length === 0) {
-      throw new NotFoundException('기본 워크스페이스를 찾을 수 없습니다.');
+      // 워크스페이스가 없으면 자동으로 생성
+      console.log(`사용자 ${userId}의 워크스페이스가 없습니다. 자동 생성 중...`);
+      
+      // 사용자 정보 조회
+      const user = await this.userRepository.findById(userId);
+      if (!user) {
+        throw new NotFoundException('사용자를 찾을 수 없습니다.');
+      }
+
+      // 기본 워크스페이스 생성
+      const defaultWorkspace = await this.createDefaultWorkspace(userId, user.name || user.email);
+      
+      return defaultWorkspace;
     }
 
     // 첫 번째 워크스페이스를 현재 워크스페이스로 반환
@@ -355,6 +383,53 @@ export class WorkspacesService {
     );
 
     return memberResponses;
+  }
+
+  private async createDefaultWorkspace(userId: string, userName: string): Promise<WorkspaceResponseDto> {
+    // 기본 워크스페이스 이름과 슬러그 생성
+    const workspaceName = `${userName}의 워크스페이스`;
+    const workspaceSlug = this.generateSlugFromName(workspaceName);
+    
+    // 슬러그 중복 확인 및 수정
+    let finalSlug = workspaceSlug;
+    let counter = 1;
+    while (await this.workspaceRepository.findBySlug(finalSlug)) {
+      finalSlug = `${workspaceSlug}-${counter}`;
+      counter++;
+    }
+
+    return await this.transactionUtil.execute(async (tx) => {
+      // 워크스페이스 생성
+      const workspace = Workspace.create(
+        workspaceName,
+        '개인 워크스페이스입니다.',
+        finalSlug
+      );
+
+      const createdWorkspace = await this.workspaceRepository.create(workspace);
+
+      // 소유자로 멤버 추가
+      const ownerMember = WorkspaceMember.create(
+        createdWorkspace.id,
+        userId,
+        WorkspaceRole.OWNER
+      );
+
+      await this.workspaceMemberRepository.create(ownerMember);
+
+      console.log(`기본 워크스페이스 생성 완료: ${createdWorkspace.name} (${createdWorkspace.slug})`);
+
+      return this.mapToWorkspaceResponseDto(createdWorkspace, WorkspaceRole.OWNER, 1);
+    });
+  }
+
+  private generateSlugFromName(name: string): string {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9가-힣\s]/g, '') // 한글, 영문, 숫자, 공백만 유지
+      .replace(/\s+/g, '-') // 공백을 하이픈으로 변경
+      .replace(/-+/g, '-') // 연속된 하이픈을 하나로 변경
+      .replace(/^-|-$/g, ''); // 앞뒤 하이픈 제거
   }
 
   private mapToWorkspaceResponseDto(

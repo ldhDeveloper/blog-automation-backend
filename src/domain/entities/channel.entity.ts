@@ -38,6 +38,8 @@ export class Channel extends BaseEntity {
     private readonly isActive: boolean = true,
     private readonly lastConnectedAt?: Date,
     private readonly lastError?: string,
+    private readonly description?: string,
+    private readonly config?: any,
     createdAt?: Date,
     updatedAt?: Date
   ) {
@@ -76,6 +78,14 @@ export class Channel extends BaseEntity {
     return this.lastError;
   }
 
+  get getDescription(): string | undefined {
+    return this.description;
+  }
+
+  get getConfig(): any {
+    return this.config;
+  }
+
   // 비즈니스 로직 메서드
   updateCredentials(newCredentials: ChannelCredentials): Channel {
     return new Channel(
@@ -88,8 +98,10 @@ export class Channel extends BaseEntity {
       this.isActive,
       this.lastConnectedAt,
       this.lastError,
+      this.description,
+      this.config,
       this.createdAt,
-      new Date()
+      this.updatedAt,
     );
   }
 
@@ -104,6 +116,8 @@ export class Channel extends BaseEntity {
       this.isActive,
       status === ChannelStatus.ACTIVE ? new Date() : this.lastConnectedAt,
       error,
+      this.description,
+      this.config,
       this.createdAt,
       new Date()
     );
@@ -120,6 +134,8 @@ export class Channel extends BaseEntity {
       true,
       this.lastConnectedAt,
       this.lastError,
+      this.description,
+      this.config,
       this.createdAt,
       new Date()
     );
@@ -136,7 +152,9 @@ export class Channel extends BaseEntity {
       false,
       this.lastConnectedAt,
       this.lastError,
-      this.createdAt,
+      this.description,
+      this.config,
+      new Date(),
       new Date()
     );
   }
@@ -162,6 +180,8 @@ export class Channel extends BaseEntity {
       credentials,
       ChannelStatus.PENDING,
       true,
+      undefined,
+      undefined,
       undefined,
       undefined,
       new Date(),
@@ -192,6 +212,8 @@ export class Channel extends BaseEntity {
       data.isActive,
       data.lastConnectedAt,
       data.lastError,
+      undefined,
+      undefined,
       data.createdAt,
       data.updatedAt
     );

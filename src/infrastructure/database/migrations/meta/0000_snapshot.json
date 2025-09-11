@@ -1,5 +1,5 @@
 {
-  "id": "b5976f23-d6e9-4877-aff6-e3eb40562777",
+  "id": "6c5d8fbd-3950-47fb-94f5-04f9a1f82e43",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -47,12 +47,38 @@
           "primaryKey": false,
           "notNull": false
         },
+        "credentials": {
+          "name": "credentials",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_active": {
           "name": "is_active",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "status": {
+          "name": "status",
+          "type": "status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "last_connected_at": {
+          "name": "last_connected_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_error": {
+          "name": "last_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -284,6 +310,20 @@
         "bio": {
           "name": "bio",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "user_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'owner'"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -736,11 +776,42 @@
     }
   },
   "enums": {
+    "public.channel_platform": {
+      "name": "channel_platform",
+      "schema": "public",
+      "values": [
+        "wordpress",
+        "medium",
+        "hashnode",
+        "dev_to"
+      ]
+    },
+    "public.channel_status": {
+      "name": "channel_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "inactive",
+        "error",
+        "pending"
+      ]
+    },
     "public.platform": {
       "name": "platform",
       "schema": "public",
       "values": [
         "wordpress"
+      ]
+    },
+    "public.status": {
+      "name": "status",
+      "schema": "public",
+      "values": [
+        "active",
+        "inactive",
+        "error",
+        "connecting",
+        "pending"
       ]
     },
     "public.content_status": {
@@ -752,6 +823,16 @@
         "ready",
         "published",
         "failed"
+      ]
+    },
+    "public.user_role": {
+      "name": "user_role",
+      "schema": "public",
+      "values": [
+        "admin",
+        "member",
+        "guest",
+        "owner"
       ]
     },
     "public.workspace_role": {

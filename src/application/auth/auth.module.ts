@@ -11,7 +11,7 @@ import { SupabaseJwtGuard } from '../../infrastructure/auth/supabase-jwt.guard';
 import { RoleGuard } from '../../infrastructure/auth/role.guard';
 import { WorkspaceGuard } from '../../infrastructure/auth/workspace.guard';
 import { PermissionGuard } from '../../infrastructure/auth/permission.guard';
-import { AuthController } from '../../interfaces/auth/auth.controller';
+import { AuthController, UsersController } from '../../interfaces/auth/auth.controller';
 
 @Module({
   imports: [
@@ -38,7 +38,7 @@ import { AuthController } from '../../interfaces/auth/auth.controller';
     WorkspaceGuard, 
     PermissionGuard
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, UsersController],
   exports: [
     AuthService, 
     PermissionService, 
