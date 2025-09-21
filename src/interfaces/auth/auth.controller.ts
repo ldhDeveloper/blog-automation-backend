@@ -6,7 +6,8 @@ import { CurrentUser } from '../../infrastructure/decorators/current-user.decora
 import * as authTypes from '../../domain/auth/auth.types';
 import { AuthService } from '../../application/auth/auth.service';
 import { Public } from '../../infrastructure/decorators/public.decorator';
-import { SignupRequestDto, UpdateProfileRequestDto, UserResponseDto, ApiResponseDto } from './dto/user.dto';
+import { SignupRequestDto, UpdateProfileRequestDto, UserResponseDto } from './dto/user.dto';
+import { ApiResponseDto } from '../../common/dto/api-response.dto';
 
 export class LoginDto {
   email: string;
@@ -77,29 +78,19 @@ export class UsersController {
   })
   @ApiResponse({ status: 401, description: '인증 실패' })
   @ApiResponse({ status: 404, description: '사용자를 찾을 수 없습니다' })
-  async getCurrentUser(@CurrentUser('id') userId: string): Promise<ApiResponseDto<UserResponseDto>> {
-    try {
-      const user = await this.authService.getProfile(userId);
-      
-      return {
-        success: true,
-        data: {
-          id: user.id,
-          email: user.email,
-          name: user.name || '',
-          avatar: user.avatar,
-          role: user.role,
-          workspaceId: user.workspaceId,
-          createdAt: user.createdAt.toISOString(),
-          updatedAt: user.updatedAt.toISOString(),
-        }
-      };
-    } catch (error) {
-      throw new HttpException(
-        '사용자 프로필 조회에 실패했습니다.',
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
+  async getCurrentUser(@CurrentUser('id') userId: string): Promise<UserResponseDto> {
+    const user = await this.authService.getProfile(userId);
+    
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name || '',
+      avatar: user.avatar,
+      role: user.role,
+      workspaceId: user.workspaceId,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+    };
   }
 
   @Post('signup')
@@ -115,36 +106,19 @@ export class UsersController {
   @ApiResponse({ status: 401, description: '인증 실패' })
   @ApiResponse({ status: 409, description: '이미 등록된 사용자' })
   @ApiResponse({ status: 500, description: '서버 오류' })
-  async signup(@Body(ValidationPipe) signupDto: SignupRequestDto): Promise<ApiResponseDto<UserResponseDto>> {
-    try {
-      const user = await this.authService.signup(signupDto);
-      
-      return {
-        success: true,
-        data: {
-          id: user.id,
-          email: user.email,
-          name: user.name || '',
-          avatar: user.avatar,
-          role: user.role,
-          workspaceId: user.workspaceId,
-          createdAt: user.createdAt.toISOString(),
-          updatedAt: user.updatedAt.toISOString(),
-        },
-        message: '회원 가입이 완료되었습니다'
-      };
-    } catch (error) {
-      if (error.message.includes('이미 등록된 사용자')) {
-        throw new HttpException('이미 등록된 사용자입니다.', HttpStatus.CONFLICT);
-      }
-      if (error.message.includes('사용자를 찾을 수 없습니다')) {
-        throw new HttpException('사용자를 찾을 수 없습니다.', HttpStatus.NOT_FOUND);
-      }
-      throw new HttpException(
-        '회원 가입 처리 중 오류가 발생했습니다.',
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
+  async signup(@Body(ValidationPipe) signupDto: SignupRequestDto): Promise<UserResponseDto> {
+    const user = await this.authService.signup(signupDto);
+    
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name || '',
+      avatar: user.avatar,
+      role: user.role,
+      workspaceId: user.workspaceId,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+    };
   }
 
   @Put('me')
@@ -164,32 +138,18 @@ export class UsersController {
   async updateProfile(
     @CurrentUser('id') userId: string,
     @Body(ValidationPipe) updateDto: UpdateProfileRequestDto
-  ): Promise<ApiResponseDto<UserResponseDto>> {
-    try {
-      const user = await this.authService.updateProfile(userId, updateDto);
-      
-      return {
-        success: true,
-        data: {
-          id: user.id,
-          email: user.email,
-          name: user.name || '',
-          avatar: user.avatar,
-          role: user.role,
-          workspaceId: user.workspaceId,
-          createdAt: user.createdAt.toISOString(),
-          updatedAt: user.updatedAt.toISOString(),
-        },
-        message: '프로필이 성공적으로 수정되었습니다'
-      };
-    } catch (error) {
-      if (error.message.includes('사용자를 찾을 수 없습니다')) {
-        throw new HttpException('사용자를 찾을 수 없습니다.', HttpStatus.NOT_FOUND);
-      }
-      throw new HttpException(
-        '프로필 수정 중 오류가 발생했습니다.',
-        HttpStatus.INTERNAL_SERVER_ERROR
-      );
-    }
+  ): Promise<UserResponseDto> {
+    const user = await this.authService.updateProfile(userId, updateDto);
+    
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name || '',
+      avatar: user.avatar,
+      role: user.role,
+      workspaceId: user.workspaceId,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+    };
   }
 }

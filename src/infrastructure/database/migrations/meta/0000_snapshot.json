@@ -1,5 +1,5 @@
 {
-  "id": "6c5d8fbd-3950-47fb-94f5-04f9a1f82e43",
+  "id": "715df33f-aeac-4f7a-8606-164084abfdeb",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -152,6 +152,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "topic": {
+          "name": "topic",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "slug": {
           "name": "slug",
           "type": "varchar(255)",
@@ -176,16 +182,43 @@
           "primaryKey": false,
           "notNull": false
         },
+        "tags": {
+          "name": "tags",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "content_status",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'draft'"
+          "default": "'ideate'"
+        },
+        "is_public": {
+          "name": "is_public",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "is_published": {
           "name": "is_published",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "allow_comments": {
+          "name": "allow_comments",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "notify_followers": {
+          "name": "notify_followers",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -387,6 +420,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
         },
         "slug": {
           "name": "slug",
@@ -800,7 +839,16 @@
       "name": "platform",
       "schema": "public",
       "values": [
-        "wordpress"
+        "wordpress",
+        "youtube",
+        "tiktok",
+        "instagram",
+        "twitter",
+        "facebook",
+        "linkedin",
+        "medium",
+        "devto",
+        "hashnode"
       ]
     },
     "public.status": {
@@ -818,21 +866,24 @@
       "name": "content_status",
       "schema": "public",
       "values": [
+        "ideate",
         "draft",
-        "generating",
-        "ready",
+        "image",
+        "seo",
+        "publish",
         "published",
-        "failed"
+        "failed",
+        "generating",
+        "ready"
       ]
     },
     "public.user_role": {
       "name": "user_role",
       "schema": "public",
       "values": [
+        "owner",
         "admin",
-        "member",
-        "guest",
-        "owner"
+        "member"
       ]
     },
     "public.workspace_role": {
@@ -841,8 +892,7 @@
       "values": [
         "owner",
         "admin",
-        "editor",
-        "viewer"
+        "member"
       ]
     },
     "public.job_status": {
@@ -864,13 +914,28 @@
         "content_publish",
         "content_sync",
         "ai_analysis",
-        "scheduled_publish"
+        "scheduled_publish",
+        "image_generation",
+        "seo_optimization",
+        "social_media_post",
+        "email_campaign",
+        "data_export",
+        "backup_creation",
+        "analytics_report",
+        "content_translation",
+        "video_processing",
+        "audio_processing"
       ]
     },
     "public.event_type": {
       "name": "event_type",
       "schema": "public",
       "values": [
+        "ideate",
+        "draft",
+        "image",
+        "seo",
+        "publish",
         "created",
         "updated",
         "published",

@@ -3,8 +3,7 @@ import { BaseEntity } from './base.entity';
 export enum WorkspaceRole {
   OWNER = 'owner',
   ADMIN = 'admin',
-  EDITOR = 'editor',
-  VIEWER = 'viewer',
+  MEMBER = 'member',
 }
 
 export class Workspace extends BaseEntity {
@@ -13,6 +12,7 @@ export class Workspace extends BaseEntity {
     private readonly name: string,
     private readonly description: string | null,
     private readonly slug: string,
+    private readonly ownerId: string,
     private readonly isActive: boolean = true,
     createdAt?: Date,
     updatedAt?: Date
@@ -34,6 +34,10 @@ export class Workspace extends BaseEntity {
 
   getIsActive(): boolean {
     return this.isActive;
+  }
+
+  getOwnerId(): string {
+    return this.ownerId;
   }
 
   updateName(name: string): void {
@@ -63,16 +67,31 @@ export class Workspace extends BaseEntity {
     return this.id === entity.id;
   }
 
+  toDrizzle() {
+    return {
+      id: this.id,
+      name: this.name,
+      description: this.description,
+      slug: this.slug,
+      owner_id: this.ownerId,
+      isActive: this.isActive,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
+    };
+  }
+
   static create(
     name: string,
     description: string | null,
-    slug: string
+    slug: string,
+    ownerId: string
   ): Workspace {
     return new Workspace(
       crypto.randomUUID(),
       name,
       description,
       slug,
+      ownerId,
       true,
       new Date(),
       new Date()

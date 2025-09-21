@@ -15,7 +15,17 @@ export const jobTypeEnum = pgEnum('job_type', [
   'content_publish',
   'content_sync',
   'ai_analysis',
-  'scheduled_publish'
+  'scheduled_publish',
+  'image_generation',
+  'seo_optimization',
+  'social_media_post',
+  'email_campaign',
+  'data_export',
+  'backup_creation',
+  'analytics_report',
+  'content_translation',
+  'video_processing',
+  'audio_processing'
 ]);
 
 export const jobs = pgTable('jobs', {

@@ -5,6 +5,7 @@ import { Channel as ChannelEntity, ChannelPlatform, ChannelStatus, ChannelCreden
 import { CreateChannelDto, UpdateChannelDto, ChannelResponseDto, ChannelListResponseDto } from './dto/channel.dto';
 import { EncryptionService } from './services/encryption.service';
 import { WordPressValidationService } from './services/wordpress-validation.service';
+import { WordPressOAuthService } from '../application/auth/services/wordpress-oauth.service';
 import { WorkspaceRole } from '../domain/entities/workspace.entity';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class ChannelsService {
     private readonly workspaceMemberRepository: WorkspaceMemberRepository,
     private readonly encryptionService: EncryptionService,
     private readonly wordPressValidationService: WordPressValidationService,
+    private readonly wordPressOAuthService: WordPressOAuthService,
   ) {}
 
   async createChannel(
@@ -39,11 +41,22 @@ export class ChannelsService {
 
     // WordPress API 연결 검증
     if (createChannelDto.platform === ChannelPlatform.WORDPRESS) {
-      const isValid = await this.wordPressValidationService.validateCredentials(
-        createChannelDto.credentials
-      );
-      if (!isValid) {
-        throw new BadRequestException('WordPress 자격 증명이 유효하지 않습니다.');
+      // OAuth 토큰이 있는 경우 OAuth 검증 사용
+      if (createChannelDto.credentials.accessToken) {
+        this.logger.log('WordPress OAuth 토큰 검증 시작');
+        const isValid = await this.wordPressOAuthService.validateToken(createChannelDto.credentials.accessToken);
+        if (!isValid) {
+          throw new BadRequestException('WordPress OAuth 토큰이 유효하지 않습니다.');
+        }
+        this.logger.log('WordPress OAuth 토큰 검증 성공');
+      } else {
+        // 기존 방식 (사용자명/비밀번호) 검증
+        const isValid = await this.wordPressValidationService.validateCredentials(
+          createChannelDto.credentials
+        );
+        if (!isValid) {
+          throw new BadRequestException('WordPress 자격 증명이 유효하지 않습니다.');
+        }
       }
     }
 
@@ -134,11 +147,22 @@ export class ChannelsService {
 
       // WordPress API 연결 검증
       if (existingChannel.platform === ChannelPlatform.WORDPRESS) {
-        const isValid = await this.wordPressValidationService.validateCredentials(
-          updateChannelDto.credentials
-        );
-        if (!isValid) {
-          throw new BadRequestException('WordPress 자격 증명이 유효하지 않습니다.');
+        // OAuth 토큰이 있는 경우 OAuth 검증 사용
+        if (updateChannelDto.credentials.accessToken) {
+          this.logger.log('WordPress OAuth 토큰 검증 시작 (업데이트)');
+          const isValid = await this.wordPressOAuthService.validateToken(updateChannelDto.credentials.accessToken);
+          if (!isValid) {
+            throw new BadRequestException('WordPress OAuth 토큰이 유효하지 않습니다.');
+          }
+          this.logger.log('WordPress OAuth 토큰 검증 성공 (업데이트)');
+        } else {
+          // 기존 방식 (사용자명/비밀번호) 검증
+          const isValid = await this.wordPressValidationService.validateCredentials(
+            updateChannelDto.credentials
+          );
+          if (!isValid) {
+            throw new BadRequestException('WordPress 자격 증명이 유효하지 않습니다.');
+          }
         }
       }
     }
@@ -222,9 +246,16 @@ export class ChannelsService {
 
       // WordPress API 연결 테스트
       if (channel.platform === ChannelPlatform.WORDPRESS) {
-        const isValid = await this.wordPressValidationService.validateCredentials(
-          decryptedCredentials
-        );
+        let isValid = false;
+        
+        // OAuth 토큰이 있는 경우 OAuth 검증 사용
+        if (decryptedCredentials.accessToken) {
+          this.logger.log('WordPress OAuth 토큰 연결 테스트 시작');
+          isValid = await this.wordPressOAuthService.validateToken(decryptedCredentials.accessToken);
+        } else {
+          // 기존 방식 (사용자명/비밀번호) 검증
+          isValid = await this.wordPressValidationService.validateCredentials(decryptedCredentials);
+        }
         
         if (isValid) {
           await this.channelRepository.updateStatus(
@@ -296,7 +327,7 @@ export class ChannelsService {
   }
 
   private canEdit(role: WorkspaceRole): boolean {
-    return role === WorkspaceRole.OWNER || role === WorkspaceRole.ADMIN || role === WorkspaceRole.EDITOR;
+    return role === WorkspaceRole.OWNER || role === WorkspaceRole.ADMIN || role === WorkspaceRole.MEMBER;
   }
 
   private canView(role: WorkspaceRole): boolean {

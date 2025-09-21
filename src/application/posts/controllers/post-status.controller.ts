@@ -204,7 +204,7 @@ export class PostStatusController {
       title: post.getTitle(),
       content: post.getContent(),
       workspaceId: post.getWorkspaceId(),
-      userId: post.getUserId(),
+      authorId: post.getUserId(), // userId를 authorId로 매핑
       channelId: post.getChannelId(),
       status: post.getStatus(),
       keywords: post.getKeywords(),
@@ -214,6 +214,13 @@ export class PostStatusController {
       metadata: post.getMetadata(),
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
+      // PostResponseDto에 필요한 추가 필드들
+      topic: post.getTopic?.() || null,
+      excerpt: post.getExcerpt?.() || null,
+      isPublic: post.getIsPublic?.() || false,
+      allowComments: post.getAllowComments?.() || true,
+      notifyFollowers: post.getNotifyFollowers?.() || false,
+      tags: post.getTags?.() || [],
     }));
   }
 

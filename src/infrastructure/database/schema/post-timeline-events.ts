@@ -3,6 +3,11 @@ import { users } from './users';
 import { posts } from './content';
 
 export const eventTypeEnum = pgEnum('event_type', [
+  'ideate',
+  'draft',
+  'image',
+  'seo',
+  'publish',
   'created',
   'updated',
   'published',

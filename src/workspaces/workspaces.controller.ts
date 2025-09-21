@@ -31,6 +31,7 @@ import {
   UpdateMemberRoleDto, 
   WorkspaceMemberResponseDto 
 } from '../application/workspaces/dto';
+import { ApiResponseDto } from '../common/dto/api-response.dto';
 
 @ApiTags('workspaces')
 @ApiBearerAuth()
@@ -55,7 +56,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 201, 
     description: '워크스페이스가 성공적으로 생성되었습니다.',
-    type: WorkspaceResponseDto
+    type: ApiResponseDto<WorkspaceResponseDto>
   })
   @ApiResponse({ status: 409, description: '이미 사용 중인 슬러그입니다.' })
   @HttpCode(HttpStatus.CREATED)
@@ -71,7 +72,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 200, 
     description: '워크스페이스 목록을 성공적으로 조회했습니다.',
-    type: [WorkspaceResponseDto]
+    type: ApiResponseDto<WorkspaceResponseDto[]>
   })
   async findAllWorkspaces(
     @CurrentUser('id') userId: string
@@ -84,7 +85,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 200, 
     description: '현재 사용자의 기본 워크스페이스를 성공적으로 조회했습니다.',
-    type: WorkspaceResponseDto
+    type: ApiResponseDto<WorkspaceResponseDto>
   })
   @ApiResponse({ status: 404, description: '기본 워크스페이스를 찾을 수 없습니다.' })
   async getCurrentWorkspace(
@@ -99,7 +100,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 200, 
     description: '워크스페이스를 성공적으로 조회했습니다.',
-    type: WorkspaceResponseDto
+    type: ApiResponseDto<WorkspaceResponseDto>
   })
   @ApiResponse({ status: 404, description: '워크스페이스를 찾을 수 없습니다.' })
   @ApiResponse({ status: 403, description: '워크스페이스에 접근할 권한이 없습니다.' })
@@ -116,7 +117,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 200, 
     description: '워크스페이스가 성공적으로 수정되었습니다.',
-    type: WorkspaceResponseDto
+    type: ApiResponseDto<WorkspaceResponseDto>
   })
   @ApiResponse({ status: 404, description: '워크스페이스를 찾을 수 없습니다.' })
   @ApiResponse({ status: 403, description: '워크스페이스를 수정할 권한이 없습니다.' })
@@ -149,7 +150,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 201, 
     description: '멤버가 성공적으로 추가되었습니다.',
-    type: WorkspaceMemberResponseDto
+    type: ApiResponseDto<WorkspaceMemberResponseDto>
   })
   @ApiResponse({ status: 404, description: '워크스페이스 또는 사용자를 찾을 수 없습니다.' })
   @ApiResponse({ status: 403, description: '멤버를 추가할 권한이 없습니다.' })
@@ -169,7 +170,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 200, 
     description: '멤버 목록을 성공적으로 조회했습니다.',
-    type: [WorkspaceMemberResponseDto]
+    type: ApiResponseDto<WorkspaceMemberResponseDto[]>
   })
   @ApiResponse({ status: 404, description: '워크스페이스를 찾을 수 없습니다.' })
   @ApiResponse({ status: 403, description: '워크스페이스에 접근할 권한이 없습니다.' })
@@ -186,7 +187,7 @@ export class WorkspacesController {
   @ApiResponse({ 
     status: 200, 
     description: '멤버 역할이 성공적으로 수정되었습니다.',
-    type: WorkspaceMemberResponseDto
+    type: ApiResponseDto<WorkspaceMemberResponseDto>
   })
   @ApiResponse({ status: 404, description: '워크스페이스 또는 멤버를 찾을 수 없습니다.' })
   @ApiResponse({ status: 403, description: '멤버 역할을 변경할 권한이 없습니다.' })

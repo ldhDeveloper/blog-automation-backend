@@ -17,6 +17,7 @@ import { SupabaseJwtGuard } from '../infrastructure/auth/supabase-jwt.guard';
 import { CurrentUser } from '../infrastructure/decorators/current-user.decorator';
 import { TimelineEventDto, TimelineEventsResponseDto, SSEConnectionStatsDto } from './dto/timeline-event.dto';
 import { Observable } from 'rxjs';
+import { ApiResponseDto } from '../common/dto/api-response.dto';
 
 @ApiTags('timeline')
 @ApiBearerAuth()
@@ -32,22 +33,7 @@ export class TimelineController {
   @ApiResponse({ 
     status: 200, 
     description: '타임라인 이벤트 목록을 성공적으로 조회했습니다.',
-    schema: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          postId: { type: 'string' },
-          userId: { type: 'string' },
-          eventType: { type: 'string' },
-          title: { type: 'string' },
-          description: { type: 'string', nullable: true },
-          metadata: { type: 'object', nullable: true },
-          createdAt: { type: 'string', format: 'date-time' }
-        }
-      }
-    }
+    type: ApiResponseDto<TimelineEventsResponseDto>
   })
   @ApiQuery({ 
     name: 'limit', 
@@ -166,16 +152,7 @@ export class TimelineController {
   @ApiResponse({ 
     status: 200, 
     description: 'SSE 연결 상태를 성공적으로 조회했습니다.',
-    schema: {
-      type: 'object',
-      properties: {
-        total: { type: 'number' },
-        byPost: { 
-          type: 'object',
-          additionalProperties: { type: 'number' }
-        }
-      }
-    }
+    type: ApiResponseDto<SSEConnectionStatsDto>
   })
   getConnectionStats(): SSEConnectionStatsDto {
     return this.timelineService.getConnectionStats();

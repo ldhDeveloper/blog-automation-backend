@@ -25,10 +25,11 @@ export class WorkspacesService {
       const workspace = Workspace.create(
         createWorkspaceDto.name,
         createWorkspaceDto.description || null,
-        createWorkspaceDto.slug
+        createWorkspaceDto.slug,
+        userId
       );
 
-      const createdWorkspace = await this.workspaceRepository.create(workspace);
+      const createdWorkspace = await this.workspaceRepository.create(workspace.toDrizzle());
 
       // 소유자로 멤버 추가
       const ownerMember = WorkspaceMember.create(
@@ -37,7 +38,7 @@ export class WorkspacesService {
         WorkspaceRole.OWNER
       );
 
-      await this.workspaceMemberRepository.create(ownerMember);
+      await this.workspaceMemberRepository.create(ownerMember.toDrizzle());
 
       return this.mapToWorkspaceResponseDto(createdWorkspace, WorkspaceRole.OWNER, 1);
     });
@@ -386,41 +387,77 @@ export class WorkspacesService {
   }
 
   private async createDefaultWorkspace(userId: string, userName: string): Promise<WorkspaceResponseDto> {
-    // 기본 워크스페이스 이름과 슬러그 생성
-    const workspaceName = `${userName}의 워크스페이스`;
-    const workspaceSlug = this.generateSlugFromName(workspaceName);
-    
-    // 슬러그 중복 확인 및 수정
-    let finalSlug = workspaceSlug;
-    let counter = 1;
-    while (await this.workspaceRepository.findBySlug(finalSlug)) {
-      finalSlug = `${workspaceSlug}-${counter}`;
-      counter++;
-    }
+    try {
+      console.log(`기본 워크스페이스 생성 시작 - 사용자: ${userId}, 이름: ${userName}`);
+      
+      // 기본 워크스페이스 이름과 슬러그 생성
+      const workspaceName = `${userName}의 워크스페이스`;
+      const workspaceSlug = this.generateSlugFromName(workspaceName);
+      
+      console.log(`워크스페이스 이름: ${workspaceName}, 슬러그: ${workspaceSlug}`);
+      
+      // 슬러그 중복 확인 및 수정
+      let finalSlug = workspaceSlug;
+      let counter = 1;
+      while (await this.workspaceRepository.findBySlug(finalSlug)) {
+        finalSlug = `${workspaceSlug}-${counter}`;
+        counter++;
+        console.log(`슬러그 중복으로 변경: ${finalSlug}`);
+      }
 
-    return await this.transactionUtil.execute(async (tx) => {
-      // 워크스페이스 생성
-      const workspace = Workspace.create(
-        workspaceName,
-        '개인 워크스페이스입니다.',
-        finalSlug
-      );
+      console.log(`최종 슬러그: ${finalSlug}`);
 
-      const createdWorkspace = await this.workspaceRepository.create(workspace);
+      return await this.transactionUtil.execute(async (tx) => {
+        try {
+          console.log('트랜잭션 시작');
+          
+          // 워크스페이스 생성
+          const workspace = Workspace.create(
+            workspaceName,
+            '개인 워크스페이스입니다.',
+            finalSlug,
+            userId
+          );
 
-      // 소유자로 멤버 추가
-      const ownerMember = WorkspaceMember.create(
-        createdWorkspace.id,
+          console.log('워크스페이스 엔티티 생성 완료:', workspace);
+
+          const createdWorkspace = await this.workspaceRepository.create(workspace.toDrizzle());
+          console.log('워크스페이스 저장 완료:', createdWorkspace);
+
+          // 소유자로 멤버 추가
+          const ownerMember = WorkspaceMember.create(
+            createdWorkspace.id,
+            userId,
+            WorkspaceRole.OWNER
+          );
+
+          console.log('워크스페이스 멤버 엔티티 생성 완료:', ownerMember);
+
+          await this.workspaceMemberRepository.create(ownerMember.toDrizzle());
+          console.log('워크스페이스 멤버 저장 완료');
+
+          console.log(`기본 워크스페이스 생성 완료: ${createdWorkspace.name} (${createdWorkspace.slug})`);
+
+          const response = this.mapToWorkspaceResponseDto(createdWorkspace, WorkspaceRole.OWNER, 1);
+          console.log('응답 DTO 생성 완료:', response);
+
+          return response;
+        } catch (txError) {
+          console.error('트랜잭션 내부 오류:', txError);
+          throw txError;
+        }
+      });
+    } catch (error) {
+      console.error('기본 워크스페이스 생성 중 오류 발생:', error);
+      console.error('오류 상세 정보:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
         userId,
-        WorkspaceRole.OWNER
-      );
-
-      await this.workspaceMemberRepository.create(ownerMember);
-
-      console.log(`기본 워크스페이스 생성 완료: ${createdWorkspace.name} (${createdWorkspace.slug})`);
-
-      return this.mapToWorkspaceResponseDto(createdWorkspace, WorkspaceRole.OWNER, 1);
-    });
+        userName,
+      });
+      throw error;
+    }
   }
 
   private generateSlugFromName(name: string): string {

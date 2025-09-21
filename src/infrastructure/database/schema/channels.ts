@@ -1,7 +1,18 @@
 import { pgTable, uuid, varchar, text, timestamp, pgEnum, boolean, jsonb } from 'drizzle-orm/pg-core';
 import { workspaces } from './workspaces';
 
-export const platformEnum = pgEnum('platform', ['wordpress']);
+export const platformEnum = pgEnum('platform', [
+  'wordpress',
+  'youtube', 
+  'tiktok',
+  'instagram',
+  'twitter',
+  'facebook',
+  'linkedin',
+  'medium',
+  'devto',
+  'hashnode'
+]);
 export const statusEnum = pgEnum('status', ['active', 'inactive', 'error', 'connecting', 'pending']);
 
 export const channels = pgTable('channels', {

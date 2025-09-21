@@ -14,49 +14,47 @@ export class PostResponseDto {
   })
   title: string;
 
+  @ApiProperty({
+    description: '주제',
+    example: '기술 블로그',
+  })
+  topic: string | null;
+
+  @ApiPropertyOptional({
+    description: '키워드',
+    example: ['블로그', '기술', '개발', '프로그래밍'],
+  })
+  keywords: string[];
+
   @ApiPropertyOptional({
     description: '게시물 내용',
     example: '이것은 게시물의 내용입니다.',
   })
   content: string | null;
 
-  @ApiProperty({
-    description: '워크스페이스 ID',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-  })
-  workspaceId: string;
-
-  @ApiProperty({
-    description: '사용자 ID',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-  })
-  userId: string;
-
   @ApiPropertyOptional({
-    description: '채널 ID',
-    example: '123e4567-e89b-12d3-a456-426614174001',
+    description: '요약',
+    example: '이 포스트는 블로그 자동화에 대해 설명합니다.',
   })
-  channelId: string | null;
+  excerpt: string | null;
 
   @ApiProperty({
-    description: '게시물 상태',
-    enum: PostStatus,
-    example: PostStatus.DRAFT,
+    description: '공개 여부',
+    example: true,
   })
-  status: PostStatus;
+  isPublic: boolean;
 
   @ApiProperty({
-    description: '게시물 키워드 배열',
-    example: ['블로그', '기술', '개발'],
-    type: [String],
+    description: '댓글 허용 여부',
+    example: true,
   })
-  keywords: string[];
+  allowComments: boolean;
 
-  @ApiPropertyOptional({
-    description: '외부 ID',
-    example: 'external-post-123',
+  @ApiProperty({
+    description: '팔로워 알림 여부',
+    example: false,
   })
-  externalId: string | null;
+  notifyFollowers: boolean;
 
   @ApiPropertyOptional({
     description: '예약 발행 시간',
@@ -64,17 +62,18 @@ export class PostResponseDto {
   })
   scheduledAt: Date | null;
 
-  @ApiPropertyOptional({
-    description: '실제 발행 시간',
-    example: '2024-12-25T10:00:00Z',
+  @ApiProperty({
+    description: '작성자 ID',
+    example: '123e4567-e89b-12d3-a456-426614174000',
   })
-  publishedAt: Date | null;
+  authorId: string;
 
-  @ApiPropertyOptional({
-    description: '게시물 메타데이터',
-    example: { tags: ['tech', 'blog'], category: 'development' },
+  @ApiProperty({
+    description: '게시물 상태',
+    enum: PostStatus,
+    example: PostStatus.DRAFT,
   })
-  metadata: Record<string, any> | null;
+  status: PostStatus;
 
   @ApiProperty({
     description: '생성 시간',

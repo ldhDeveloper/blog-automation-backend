@@ -65,7 +65,9 @@ export class ErrorStatisticsService {
       timestamp: now,
       severity: classification.severity,
       category: classification.category,
-      message: message.substring(0, 200), // 메시지 길이 제한
+      message: Array.isArray(message) 
+        ? message.join(', ').substring(0, 200) 
+        : String(message).substring(0, 200), // 메시지 길이 제한
       path,
     });
     

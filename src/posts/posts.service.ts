@@ -3,6 +3,7 @@ import { PostRepository, PostTimelineEventRepository, WorkspaceMemberRepository 
 import { TransactionUtil } from '../infrastructure/database/utils/transaction.util';
 import { Post, PostStatus, PostTimelineEvent, PostEventType, WorkspaceMember } from '../domain/entities';
 import { CreatePostDto, UpdatePostDto, PostResponseDto, PostListQueryDto, UpdatePostStatusDto } from '../application/posts/dto';
+import { WorkspacesService } from '../workspaces/workspaces.service';
 
 @Injectable()
 export class PostsService {
@@ -11,18 +12,29 @@ export class PostsService {
     private readonly postTimelineEventRepository: PostTimelineEventRepository,
     private readonly workspaceMemberRepository: WorkspaceMemberRepository,
     private readonly transactionUtil: TransactionUtil,
+    private readonly workspacesService: WorkspacesService,
   ) {}
 
   async createPost(createPostDto: CreatePostDto, userId: string): Promise<PostResponseDto> {
-    // 워크스페이스 멤버십 확인
-    const membershipData = await this.workspaceMemberRepository.findByWorkspaceAndUser(
-      createPostDto.workspaceId,
-      userId
-    );
+    console.log('=== PostsService.createPost 시작 ===');
+    console.log('createPostDto:', JSON.stringify(createPostDto, null, 2));
+    console.log('userId:', userId);
+    
+    try {
+      // 워크스페이스 멤버십 확인
+      const workspaceId = createPostDto.workspaceId;
+      console.log('워크스페이스 멤버십 확인 시작 - workspaceId:', workspaceId);
+    
+      const membershipData = await this.workspaceMemberRepository.findByWorkspaceAndUser(
+        workspaceId,
+        userId
+      );
+      console.log('워크스페이스 멤버십 조회 결과:', membershipData);
 
-    if (!membershipData || !membershipData.isActive) {
-      throw new ForbiddenException('워크스페이스에 대한 접근 권한이 없습니다.');
-    }
+      if (!membershipData || !membershipData.isActive) {
+        console.log('워크스페이스 멤버십 없음 또는 비활성 상태');
+        throw new ForbiddenException('워크스페이스에 대한 접근 권한이 없습니다.');
+      }
 
     // 도메인 엔티티로 변환
     const membership = new WorkspaceMember(
@@ -41,22 +53,34 @@ export class PostsService {
       throw new ForbiddenException('게시물을 생성할 권한이 없습니다.');
     }
 
+    console.log('Starting createPost transaction...');
     return await this.transactionUtil.execute(async (tx) => {
+      console.log('Inside transaction, creating Post entity...');
+      
       // 게시물 생성
       const post = Post.create(
         createPostDto.title,
         createPostDto.content || null,
-        createPostDto.workspaceId,
+        workspaceId,
         userId,
-        createPostDto.channelId || null,
-        createPostDto.keywords || [],
+        createPostDto.channelIds?.[0] || null, // 첫 번째 채널 ID 사용
+        createPostDto.keywords ? createPostDto.keywords.split(',').map(k => k.trim()) : [],
         createPostDto.scheduledAt ? new Date(createPostDto.scheduledAt) : null,
-        createPostDto.metadata || null
+        null, // metadata는 제거됨
+        createPostDto.topic || null,
+        createPostDto.excerpt || null,
+        createPostDto.isPublic || false,
+        createPostDto.allowComments ?? true,
+        createPostDto.notifyFollowers || false,
+        createPostDto.tags || []
       );
 
+      console.log('Post entity created, calling repository.create...');
       const createdPost = await this.postRepository.create(post);
+      console.log('Post created in database:', createdPost.id);
 
       // 생성 이벤트 기록
+      console.log('Creating timeline event...');
       const createdEvent = PostTimelineEvent.createCreatedEvent(
         createdPost.id,
         userId,
@@ -65,9 +89,25 @@ export class PostsService {
       );
 
       await this.postTimelineEventRepository.create(createdEvent);
+      console.log('Timeline event created');
 
-      return this.mapToResponseDto(createdPost);
+      console.log('Mapping to response DTO...');
+      const responseDto = this.mapToResponseDto(createdPost);
+      console.log('Response DTO created successfully');
+      
+      return responseDto;
     });
+    
+    } catch (error) {
+      console.log('=== PostsService.createPost 에러 발생 ===');
+      console.log('에러 타입:', typeof error);
+      console.log('에러 생성자:', error?.constructor?.name);
+      console.log('에러 메시지:', error?.message);
+      console.log('에러 스택:', error?.stack);
+      console.log('에러 전체:', error);
+      console.log('=== PostsService.createPost 에러 종료 ===');
+      throw error;
+    }
   }
 
   async findAllPosts(query: PostListQueryDto, userId: string): Promise<{
@@ -191,15 +231,23 @@ export class PostsService {
       }
 
       // 키워드 업데이트
-      if (updatePostDto.keywords && JSON.stringify(updatePostDto.keywords) !== JSON.stringify(existingPost.getKeywords())) {
-        updatedPost = updatedPost.updateKeywords(updatePostDto.keywords);
-        updatedFields.push('keywords');
+      if (updatePostDto.keywords) {
+        const keywordsArray = typeof updatePostDto.keywords === 'string' 
+          ? updatePostDto.keywords.split(',').map(k => k.trim())
+          : updatePostDto.keywords;
+        if (JSON.stringify(keywordsArray) !== JSON.stringify(existingPost.getKeywords())) {
+          updatedPost = updatedPost.updateKeywords(keywordsArray);
+          updatedFields.push('keywords');
+        }
       }
 
-      // 채널 업데이트
-      if (updatePostDto.channelId !== undefined && updatePostDto.channelId !== existingPost.getChannelId()) {
-        updatedPost = updatedPost.updateChannel(updatePostDto.channelId);
-        updatedFields.push('channelId');
+      // 채널 업데이트 (channelIds 배열의 첫 번째 요소 사용)
+      if (updatePostDto.channelIds && updatePostDto.channelIds.length > 0) {
+        const newChannelId = updatePostDto.channelIds[0];
+        if (newChannelId !== existingPost.getChannelId()) {
+          updatedPost = updatedPost.updateChannel(newChannelId);
+          updatedFields.push('channelId');
+        }
       }
 
       // 예약 시간 업데이트
@@ -211,11 +259,11 @@ export class PostsService {
         }
       }
 
-      // 메타데이터 업데이트
-      if (updatePostDto.metadata !== undefined && JSON.stringify(updatePostDto.metadata) !== JSON.stringify(existingPost.getMetadata())) {
-        updatedPost = updatedPost.updateMetadata(updatePostDto.metadata);
-        updatedFields.push('metadata');
-      }
+      // 메타데이터 업데이트 (metadata 필드가 제거되었으므로 주석 처리)
+      // if (updatePostDto.metadata !== undefined && JSON.stringify(updatePostDto.metadata) !== JSON.stringify(existingPost.getMetadata())) {
+      //   updatedPost = updatedPost.updateMetadata(updatePostDto.metadata);
+      //   updatedFields.push('metadata');
+      // }
 
       // 상태 업데이트
       if (updatePostDto.status && updatePostDto.status !== existingPost.getStatus()) {
@@ -443,7 +491,7 @@ export class PostsService {
       postData.title,
       postData.content,
       postData.workspaceId,
-      postData.userId,
+      postData.authorId, // userId 대신 authorId 사용
       postData.channelId,
       postData.status as PostStatus,
       postData.keywords || [],
@@ -451,6 +499,12 @@ export class PostsService {
       postData.scheduledAt,
       postData.publishedAt,
       postData.metadata,
+      postData.topic || null,
+      postData.excerpt || null,
+      postData.isPublic || false,
+      postData.allowComments ?? true,
+      postData.notifyFollowers || false,
+      postData.tags || [],
       postData.createdAt,
       postData.updatedAt
     );
@@ -461,17 +515,24 @@ export class PostsService {
       id: post.id,
       title: post.getTitle(),
       content: post.getContent(),
-      workspaceId: post.getWorkspaceId(),
-      userId: post.getUserId(),
-      channelId: post.getChannelId(),
+      authorId: post.getUserId(), // userId를 authorId로 매핑
       status: post.getStatus(),
       keywords: post.getKeywords(),
-      externalId: post.getExternalId(),
       scheduledAt: post.getScheduledAt(),
-      publishedAt: post.getPublishedAt(),
-      metadata: post.getMetadata(),
+      topic: post.getTopic(),
+      excerpt: post.getExcerpt(),
+      isPublic: post.getIsPublic(),
+      allowComments: post.getAllowComments(),
+      notifyFollowers: post.getNotifyFollowers(),
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
     };
+  }
+
+  /**
+   * 현재 사용자의 기본 워크스페이스 조회
+   */
+  async getCurrentWorkspace(userId: string) {
+    return this.workspacesService.getCurrentWorkspace(userId);
   }
 }

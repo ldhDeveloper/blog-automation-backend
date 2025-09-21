@@ -18,6 +18,7 @@ import { ChannelsService } from './channels.service';
 import { CreateChannelDto, UpdateChannelDto, ChannelResponseDto, ChannelListResponseDto } from './dto/channel.dto';
 import { SupabaseJwtGuard } from '../infrastructure/auth/supabase-jwt.guard';
 import { CurrentUser } from '../infrastructure/decorators/current-user.decorator';
+import { ApiResponseDto } from '../common/dto/api-response.dto';
 
 @ApiTags('channels')
 @ApiBearerAuth()
@@ -34,7 +35,7 @@ export class ChannelsController {
   @ApiResponse({
     status: 201,
     description: '채널이 성공적으로 생성되었습니다.',
-    type: ChannelResponseDto,
+    type: ApiResponseDto<ChannelResponseDto>,
   })
   @ApiResponse({
     status: 400,
@@ -63,7 +64,7 @@ export class ChannelsController {
   @ApiResponse({
     status: 200,
     description: '채널 목록을 성공적으로 조회했습니다.',
-    type: ChannelListResponseDto,
+    type: ApiResponseDto<ChannelListResponseDto>,
   })
   @ApiResponse({
     status: 401,
@@ -92,7 +93,7 @@ export class ChannelsController {
   @ApiResponse({
     status: 200,
     description: '채널을 성공적으로 조회했습니다.',
-    type: ChannelResponseDto,
+    type: ApiResponseDto<ChannelResponseDto>,
   })
   @ApiResponse({
     status: 404,
@@ -120,7 +121,7 @@ export class ChannelsController {
   @ApiResponse({
     status: 200,
     description: '채널이 성공적으로 수정되었습니다.',
-    type: ChannelResponseDto,
+    type: ApiResponseDto<ChannelResponseDto>,
   })
   @ApiResponse({
     status: 404,
@@ -182,13 +183,7 @@ export class ChannelsController {
   @ApiResponse({
     status: 200,
     description: '채널 연결 테스트 결과',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean' },
-        message: { type: 'string' }
-      }
-    }
+    type: ApiResponseDto<{ success: boolean; message: string }>,
   })
   @ApiResponse({
     status: 404,

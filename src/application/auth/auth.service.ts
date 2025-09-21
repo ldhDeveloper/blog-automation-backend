@@ -306,7 +306,10 @@ export class AuthService {
 
       const { data: dbData, error: dbError } = await this.supabase.from('users').select('*').eq('id', userId).single();
       let currentUser = dbData;
-      if (dbData || dbError) {
+      if (dbError) {
+        throw new Error('사용자 조회 중 오류가 발생했습니다.');
+      }
+      if (!dbData) {
         const { user: createdUser, error: createError } = await this.createDBUser({
           id: userId,
           email: userData.user.email!,

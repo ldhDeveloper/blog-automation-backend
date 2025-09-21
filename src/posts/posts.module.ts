@@ -6,9 +6,10 @@ import { PostStatusController } from '../application/posts/controllers/post-stat
 import { PostTimelineService } from '../application/posts/services/post-timeline.service';
 import { PostTimelineController } from '../application/posts/controllers/post-timeline.controller';
 import { DrizzleModule } from '../infrastructure/database/drizzle.module';
+import { WorkspacesModule } from '../workspaces/workspaces.module';
 
 @Module({
-  imports: [DrizzleModule],
+  imports: [DrizzleModule, WorkspacesModule],
   controllers: [PostsController, PostStatusController, PostTimelineController],
   providers: [PostsService, PostStatusService, PostTimelineService],
   exports: [PostsService, PostStatusService, PostTimelineService],

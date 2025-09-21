@@ -5,15 +5,14 @@ import { workspaces } from './workspaces';
 export const workspaceRoleEnum = pgEnum('workspace_role', [
   'owner',
   'admin', 
-  'editor',
-  'viewer'
+  'member'
 ]);
 
 export const workspaceMembers = pgTable('workspace_members', {
   id: uuid('id').primaryKey().defaultRandom(),
   workspaceId: uuid('workspace_id').notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  role: workspaceRoleEnum('role').default('viewer').notNull(),
+  role: workspaceRoleEnum('role').default('member').notNull(),
   isActive: boolean('is_active').default(true).notNull(),
   joinedAt: timestamp('joined_at').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),

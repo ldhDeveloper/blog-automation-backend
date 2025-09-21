@@ -20,7 +20,7 @@ interface ErrorWebhookPayload {
 }
 
 @ApiTags('Webhooks')
-@Controller('webhooks')
+@Controller('api/webhooks')
 export class ErrorWebhookController {
   private readonly logger = new Logger(ErrorWebhookController.name);
 

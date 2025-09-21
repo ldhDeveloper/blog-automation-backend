@@ -20,33 +20,42 @@ export class PostRepository extends BaseRepository {
    * 워크스페이스의 포스트 조회
    */
   async findByWorkspaceId(workspaceId: string): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(eq(posts.workspaceId, workspaceId))
-      .orderBy(desc(posts.createdAt));
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(eq(posts.workspaceId, workspaceId))
+        .orderBy(desc(posts.createdAt)),
+      `findByWorkspaceId(${workspaceId})`
+    );
   }
 
   /**
    * 작성자의 포스트 조회
    */
   async findByAuthorId(authorId: string): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(eq(posts.authorId, authorId))
-      .orderBy(desc(posts.createdAt));
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(eq(posts.authorId, authorId))
+        .orderBy(desc(posts.createdAt)),
+      `findByAuthorId(${authorId})`
+    );
   }
 
   /**
    * 상태별 포스트 조회
    */
   async findByStatus(status: ContentStatus): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(eq(posts.status, status))
-      .orderBy(desc(posts.createdAt));
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(eq(posts.status, status))
+        .orderBy(desc(posts.createdAt)),
+      `findByStatus(${status})`
+    );
   }
 
   /**
@@ -56,44 +65,53 @@ export class PostRepository extends BaseRepository {
     workspaceId: string, 
     status: ContentStatus
   ): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(
-        and(
-          eq(posts.workspaceId, workspaceId),
-          eq(posts.status, status)
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(
+          and(
+            eq(posts.workspaceId, workspaceId),
+            eq(posts.status, status)
+          )
         )
-      )
-      .orderBy(desc(posts.createdAt));
+        .orderBy(desc(posts.createdAt)),
+      `findByWorkspaceAndStatus(${workspaceId}, ${status})`
+    );
   }
 
   /**
    * 발행된 포스트 조회
    */
   async findPublished(): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(eq(posts.isPublished, true))
-      .orderBy(desc(posts.publishedAt));
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(eq(posts.isPublished, true))
+        .orderBy(desc(posts.publishedAt)),
+      'findPublished()'
+    );
   }
 
   /**
    * 예약 발행 포스트 조회
    */
   async findScheduled(): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(
-        and(
-          eq(posts.status, 'ready'),
-          sql`${posts.scheduledAt} IS NOT NULL`,
-          sql`${posts.scheduledAt} <= NOW()`
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(
+          and(
+            eq(posts.status, 'ready'),
+            sql`${posts.scheduledAt} IS NOT NULL`,
+            sql`${posts.scheduledAt} <= NOW()`
+          )
         )
-      )
-      .orderBy(asc(posts.scheduledAt));
+        .orderBy(asc(posts.scheduledAt)),
+      'findScheduled()'
+    );
   }
 
   /**
@@ -105,11 +123,14 @@ export class PostRepository extends BaseRepository {
       conditions.push(eq(posts.workspaceId, workspaceId));
     }
 
-    const result = await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(and(...conditions))
-      .limit(1);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(and(...conditions))
+        .limit(1),
+      `findBySlug(${slug}, ${workspaceId || 'all'})`
+    );
     
     return result[0] || null;
   }
@@ -118,11 +139,14 @@ export class PostRepository extends BaseRepository {
    * 외부 ID로 포스트 조회
    */
   async findByExternalId(externalId: string): Promise<Post | null> {
-    const result = await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(eq(posts.externalId, externalId))
-      .limit(1);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(eq(posts.externalId, externalId))
+        .limit(1),
+      `findByExternalId(${externalId})`
+    );
     
     return result[0] || null;
   }
@@ -161,29 +185,35 @@ export class PostRepository extends BaseRepository {
    * 키워드로 포스트 검색
    */
   async searchByKeywords(keywords: string[]): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(
-        sql`${posts.keywords} && ${keywords}`
-      )
-      .orderBy(desc(posts.createdAt));
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(
+          sql`${posts.keywords} && ${keywords}`
+        )
+        .orderBy(desc(posts.createdAt)),
+      `searchByKeywords(${keywords.join(',')})`
+    );
   }
 
   /**
    * 제목이나 내용으로 포스트 검색
    */
   async searchByText(query: string): Promise<Post[]> {
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(
-        or(
-          sql`${posts.title} ILIKE ${'%' + query + '%'}`,
-          sql`${posts.content} ILIKE ${'%' + query + '%'}`
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(
+          or(
+            sql`${posts.title} ILIKE ${'%' + query + '%'}`,
+            sql`${posts.content} ILIKE ${'%' + query + '%'}`
+          )
         )
-      )
-      .orderBy(desc(posts.createdAt));
+        .orderBy(desc(posts.createdAt)),
+      `searchByText(${query})`
+    );
   }
 
   /**
@@ -195,14 +225,17 @@ export class PostRepository extends BaseRepository {
     draft: number;
     scheduled: number;
   }> {
-    const result = await this.drizzle.db
-      .select({
-        status: posts.status,
-        count: sql<number>`count(*)`.as('count'),
-      })
-      .from(posts)
-      .where(eq(posts.workspaceId, workspaceId))
-      .groupBy(posts.status);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({
+          status: posts.status,
+          count: sql<number>`count(*)`.as('count'),
+        })
+        .from(posts)
+        .where(eq(posts.workspaceId, workspaceId))
+        .groupBy(posts.status),
+      `getStatsByWorkspace(${workspaceId})`
+    );
 
     const stats = {
       total: 0,
@@ -272,13 +305,16 @@ export class PostRepository extends BaseRepository {
     const sortBy = filters.sortBy || 'createdAt';
     const sortOrder = filters.sortOrder === 'asc' ? asc : desc;
 
-    return await this.drizzle.db
-      .select()
-      .from(posts)
-      .where(whereClause)
-      .orderBy(sortOrder(posts[sortBy]))
-      .limit(limit)
-      .offset(offset);
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(posts)
+        .where(whereClause)
+        .orderBy(sortOrder(posts[sortBy]))
+        .limit(limit)
+        .offset(offset),
+      `findWithFilters(${JSON.stringify(filters)}, ${offset}, ${limit})`
+    );
   }
 
   /**
@@ -330,10 +366,13 @@ export class PostRepository extends BaseRepository {
 
     let whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    const result = await this.drizzle.db
-      .select({ count: count() })
-      .from(posts)
-      .where(whereClause);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(posts)
+        .where(whereClause),
+      `countWithFilters(${JSON.stringify(filters)})`
+    );
 
     return result[0].count;
   }

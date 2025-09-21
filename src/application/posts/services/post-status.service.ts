@@ -31,6 +31,8 @@ export class PostStatusService {
       [PostStatus.PUBLISH]: [PostStatus.PUBLISHED, PostStatus.FAILED],
       [PostStatus.PUBLISHED]: [PostStatus.FAILED],
       [PostStatus.FAILED]: [PostStatus.DRAFT, PostStatus.IDEATE],
+      [PostStatus.GENERATING]: [PostStatus.READY, PostStatus.FAILED],
+      [PostStatus.READY]: [PostStatus.PUBLISH, PostStatus.FAILED],
     };
 
     const allowedTransitions = validTransitions[currentStatus];
@@ -88,6 +90,8 @@ export class PostStatusService {
       [PostStatus.PUBLISH]: 0,
       [PostStatus.PUBLISHED]: 0,
       [PostStatus.FAILED]: 0,
+      [PostStatus.GENERATING]: 0,
+      [PostStatus.READY]: 0,
     };
 
     // 통계 데이터 매핑 (실제 구현에서는 statusCounts를 반환하도록 수정 필요)
@@ -134,6 +138,8 @@ export class PostStatusService {
       [PostStatus.PUBLISH]: [PostStatus.PUBLISHED, PostStatus.FAILED],
       [PostStatus.PUBLISHED]: [PostStatus.FAILED],
       [PostStatus.FAILED]: [PostStatus.DRAFT, PostStatus.IDEATE],
+      [PostStatus.GENERATING]: [PostStatus.READY, PostStatus.FAILED],
+      [PostStatus.READY]: [PostStatus.PUBLISH, PostStatus.FAILED],
     };
 
     return validTransitions[currentStatus] || [];
@@ -213,6 +219,12 @@ export class PostStatusService {
       postData.scheduledAt,
       postData.publishedAt,
       postData.metadata,
+      postData.topic || null,
+      postData.excerpt || null,
+      postData.isPublic || false,
+      postData.allowComments ?? true,
+      postData.notifyFollowers || false,
+      postData.tags || [],
       postData.createdAt,
       postData.updatedAt
     );
@@ -231,6 +243,12 @@ export class PostStatusService {
       scheduledAt: post.getScheduledAt(),
       publishedAt: post.getPublishedAt(),
       metadata: post.getMetadata(),
+      topic: post.getTopic(),
+      excerpt: post.getExcerpt(),
+      isPublic: post.getIsPublic(),
+      allowComments: post.getAllowComments(),
+      notifyFollowers: post.getNotifyFollowers(),
+      tags: post.getTags(),
       updatedAt: new Date(),
     };
   }

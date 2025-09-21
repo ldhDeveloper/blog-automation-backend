@@ -79,13 +79,4 @@ export class UserResponseDto {
   updatedAt: string;
 }
 
-export class ApiResponseDto<T> {
-  @ApiProperty({ description: '성공 여부' })
-  success: boolean;
-
-  @ApiProperty({ description: '응답 데이터' })
-  data: T;
-
-  @ApiProperty({ description: '응답 메시지', required: false })
-  message?: string;
-}
+// 이제 CommonModule의 ApiResponse 인터페이스를 사용하므로 제거

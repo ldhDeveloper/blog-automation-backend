@@ -7,7 +7,7 @@ export class WordPressValidationService {
 
   async validateCredentials(credentials: ChannelCredentials): Promise<boolean> {
     try {
-      this.logger.debug('Validating WordPress credentials');
+      this.logger.debug('Validating WordPress credentials', credentials);
 
       // 필수 필드 확인
       if (!credentials.siteUrl) {
@@ -55,7 +55,7 @@ export class WordPressValidationService {
       }
       
       // WordPress REST API 엔드포인트 URL 구성
-      const apiUrl = `${siteUrl.replace(/\/$/, '')}/wp-json/wp/v2/users/me`;
+      const apiUrl = `${siteUrl.replace(/\/$/, '')}/wp-json`;
       
       // 인증 헤더 구성
       let authHeader: string;
@@ -66,6 +66,8 @@ export class WordPressValidationService {
         // 일반 사용자명/비밀번호 방식
         authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
       }
+
+      console.log('authHeader', authHeader);
 
       // HTTP 요청 옵션
       const requestOptions: RequestInit = {

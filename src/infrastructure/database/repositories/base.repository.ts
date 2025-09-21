@@ -28,18 +28,24 @@ export abstract class BaseRepository {
    * 모든 레코드 조회
    */
   async findAll<T = any>(): Promise<T[]> {
-    return await this.drizzle.db.select().from(this.table) as T[];
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db.select().from(this.table),
+      `findAll(${this.table._.name})`
+    ) as T[];
   }
 
   /**
    * ID로 단일 레코드 조회
    */
   async findById<T = any>(id: string): Promise<T | null> {
-    const result = await this.drizzle.db
-      .select()
-      .from(this.table)
-      .where(eq((this.table as any).id, id))
-      .limit(1);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(this.table)
+        .where(eq((this.table as any).id, id))
+        .limit(1),
+      `findById(${this.table._.name}, ${id})`
+    );
     
     return (result[0] as T) || null;
   }
@@ -52,33 +58,48 @@ export abstract class BaseRepository {
       eq((this.table as any)[key], value)
     );
 
-    return await this.drizzle.db
-      .select()
-      .from(this.table)
-      .where(and(...whereConditions)) as T[];
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(this.table)
+        .where(and(...whereConditions)),
+      `findWhere(${this.table._.name}, ${JSON.stringify(conditions)})`
+    ) as T[];
   }
 
   /**
    * 레코드 생성
    */
   async create<T = any>(data: any): Promise<T> {
-    const result = await this.drizzle.db
-      .insert(this.table)
-      .values(data)
-      .returning();
-    
-    return result[0] as T;
+    try {
+      console.log('create data:', data);
+      const result = await this.drizzle.executeQuery(
+        () => this.drizzle.db
+          .insert(this.table)
+          .values(data)
+          .returning(),
+        `created table`
+      );
+      
+      return result[0] as T;
+    } catch (error) {
+      console.error(`create(${this.table._.name}) error:`, error);
+      throw error;
+    }
   }
 
   /**
    * ID로 레코드 업데이트
    */
   async updateById<T = any>(id: string, data: any): Promise<T | null> {
-    const result = await this.drizzle.db
-      .update(this.table)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq((this.table as any).id, id))
-      .returning();
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .update(this.table)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq((this.table as any).id, id))
+        .returning(),
+      `updateById(${this.table._.name}, ${id})`
+    );
     
     return (result[0] as T) || null;
   }
@@ -87,10 +108,13 @@ export abstract class BaseRepository {
    * ID로 레코드 삭제
    */
   async deleteById(id: string): Promise<boolean> {
-    const result = await this.drizzle.db
-      .delete(this.table)
-      .where(eq((this.table as any).id, id))
-      .returning();
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .delete(this.table)
+        .where(eq((this.table as any).id, id))
+        .returning(),
+      `deleteById(${this.table._.name}, ${id})`
+    );
     
     return result.length > 0;
   }
@@ -112,18 +136,24 @@ export abstract class BaseRepository {
       : [];
 
     const [data, totalResult] = await Promise.all([
-      this.drizzle.db
-        .select()
-        .from(this.table)
-        .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
-        .limit(limit)
-        .offset(offset)
-        .orderBy(desc((this.table as any).createdAt)),
+      this.drizzle.executeQuery(
+        () => this.drizzle.db
+          .select()
+          .from(this.table)
+          .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
+          .limit(limit)
+          .offset(offset)
+          .orderBy(desc((this.table as any).createdAt)),
+        `findPaginated(${this.table._.name}, page:${page}, limit:${limit})`
+      ),
       
-      this.drizzle.db
-        .select({ count: count() })
-        .from(this.table)
-        .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
+      this.drizzle.executeQuery(
+        () => this.drizzle.db
+          .select({ count: count() })
+          .from(this.table)
+          .where(whereConditions.length > 0 ? and(...whereConditions) : undefined),
+        `findPaginatedCount(${this.table._.name})`
+      )
     ]);
 
     const total = totalResult[0].count;
@@ -148,11 +178,14 @@ export abstract class BaseRepository {
       eq((this.table as any)[key], value)
     );
 
-    const result = await this.drizzle.db
-      .select({ count: count() })
-      .from(this.table)
-      .where(and(...whereConditions))
-      .limit(1);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(this.table)
+        .where(and(...whereConditions))
+        .limit(1),
+      `exists(${this.table._.name}, ${JSON.stringify(conditions)})`
+    );
 
     return result[0].count > 0;
   }
@@ -167,10 +200,13 @@ export abstract class BaseRepository {
         )
       : [];
 
-    const result = await this.drizzle.db
-      .select({ count: count() })
-      .from(this.table)
-      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined);
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(this.table)
+        .where(whereConditions.length > 0 ? and(...whereConditions) : undefined),
+      `count(${this.table._.name}, ${conditions ? JSON.stringify(conditions) : 'all'})`
+    );
 
     return result[0].count;
   }
@@ -184,11 +220,14 @@ export abstract class BaseRepository {
       updatedAt: new Date(),
     };
     
-    const result = await this.drizzle.db
-      .update(this.table)
-      .set(updateData)
-      .where(eq((this.table as any).id, id))
-      .returning();
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .update(this.table)
+        .set(updateData)
+        .where(eq((this.table as any).id, id))
+        .returning(),
+      `update(${this.table._.name}, ${id})`
+    );
     
     return result[0] as T;
   }

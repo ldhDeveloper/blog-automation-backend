@@ -66,7 +66,7 @@ export class PostTimelineEvent extends BaseEntity {
     toStatus: string,
     description?: string
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -92,7 +92,7 @@ export class PostTimelineEvent extends BaseEntity {
     channelId?: string,
     externalId?: string
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -118,7 +118,7 @@ export class PostTimelineEvent extends BaseEntity {
     reason: string,
     error?: string
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -143,7 +143,7 @@ export class PostTimelineEvent extends BaseEntity {
     updatedFields: string[],
     description?: string
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -167,7 +167,7 @@ export class PostTimelineEvent extends BaseEntity {
     title: string,
     workspaceId: string
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -192,7 +192,7 @@ export class PostTimelineEvent extends BaseEntity {
     title: string,
     reason?: string
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -218,7 +218,7 @@ export class PostTimelineEvent extends BaseEntity {
     aiModel: string,
     metadata?: Record<string, any>
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -246,7 +246,7 @@ export class PostTimelineEvent extends BaseEntity {
     aiModel: string,
     metadata?: Record<string, any>
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -274,7 +274,7 @@ export class PostTimelineEvent extends BaseEntity {
     channelId: string,
     metadata?: Record<string, any>
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -302,7 +302,7 @@ export class PostTimelineEvent extends BaseEntity {
     externalId: string,
     metadata?: Record<string, any>
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(
@@ -331,7 +331,7 @@ export class PostTimelineEvent extends BaseEntity {
     error: string,
     metadata?: Record<string, any>
   ): PostTimelineEvent {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new PostTimelineEvent(

@@ -10,19 +10,26 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Logger,
+  Req,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { PostsService } from './posts.service';
 import { CreatePostDto, UpdatePostDto, PostResponseDto, PostListQueryDto, UpdatePostStatusDto } from '../application/posts/dto';
-import { JwtAuthGuard } from '../infrastructure/auth/auth.guard';
+import { SupabaseJwtGuard } from '../infrastructure/auth/supabase-jwt.guard';
 import { CurrentUser } from '../infrastructure/auth/current-user.decorator';
 import { RequireWorkspaceView, RequireWorkspaceEdit } from '../infrastructure/auth/decorators/workspace-permissions.decorator';
+import { ApiResponseDto } from '../common/dto/api-response.dto';
+import { DebugBodyPipe } from '../common/pipes/debug-body.pipe';
 
 @ApiTags('posts')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(SupabaseJwtGuard)
 @Controller('posts')
 export class PostsController {
+  private readonly logger = new Logger(PostsController.name);
+
   constructor(private readonly postsService: PostsService) {}
 
   @Post()
@@ -30,7 +37,7 @@ export class PostsController {
   @ApiResponse({
     status: 201,
     description: '게시물이 성공적으로 생성되었습니다.',
-    type: PostResponseDto,
+    type: ApiResponseDto<PostResponseDto>,
   })
   @ApiResponse({
     status: 403,
@@ -38,9 +45,40 @@ export class PostsController {
   })
   @HttpCode(HttpStatus.CREATED)
   async create(
-    @Body() createPostDto: CreatePostDto,
+    @Body(DebugBodyPipe) createPostDto: CreatePostDto,
     @CurrentUser('id') userId: string,
+    @Req() req: any,
   ): Promise<PostResponseDto> {
+    this.logger.log('=== POST /posts 요청 정보 ===');
+    this.logger.log(`요청 URL: ${req.url}`);
+    this.logger.log(`요청 메서드: ${req.method}`);
+    this.logger.log(`Content-Type: ${req.headers['content-type']}`);
+    this.logger.log(`Authorization: ${req.headers.authorization ? '있음' : '없음'}`);
+    this.logger.log(`Raw Body: ${JSON.stringify(req.body, null, 2)}`);
+    this.logger.log(`Raw Body 타입: ${typeof req.body}`);
+    this.logger.log(`Raw Body 키들: ${Object.keys(req.body || {})}`);
+    this.logger.log(`createPostDto: ${JSON.stringify(createPostDto, null, 2)}`);
+    this.logger.log(`createPostDto 타입: ${typeof createPostDto}`);
+    this.logger.log(`createPostDto 키들: ${Object.keys(createPostDto)}`);
+    this.logger.log(`workspaceId: ${createPostDto.workspaceId}`);
+    this.logger.log(`workspaceId 타입: ${typeof createPostDto.workspaceId}`);
+    this.logger.log(`userId: ${userId}`);
+    this.logger.log(`userId 타입: ${typeof userId}`);
+    this.logger.log('================================');
+    
+    // workspaceId가 없으면 현재 사용자의 기본 워크스페이스 사용
+    if (!createPostDto.workspaceId) {
+      this.logger.log('workspaceId가 없습니다. 현재 사용자의 기본 워크스페이스를 조회합니다.');
+      try {
+        const currentWorkspace = await this.postsService.getCurrentWorkspace(userId);
+        createPostDto.workspaceId = currentWorkspace.id;
+        this.logger.log(`기본 워크스페이스 설정: ${createPostDto.workspaceId}`);
+      } catch (error) {
+        this.logger.error('기본 워크스페이스 조회 실패:', error);
+        throw new BadRequestException('워크스페이스를 찾을 수 없습니다. workspaceId를 제공하거나 워크스페이스를 생성해주세요.');
+      }
+    }
+    
     return this.postsService.createPost(createPostDto, userId);
   }
 
@@ -49,19 +87,13 @@ export class PostsController {
   @ApiResponse({
     status: 200,
     description: '게시물 목록이 성공적으로 조회되었습니다.',
-    schema: {
-      type: 'object',
-      properties: {
-        posts: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/PostResponseDto' },
-        },
-        total: { type: 'number' },
-        page: { type: 'number' },
-        limit: { type: 'number' },
-        totalPages: { type: 'number' },
-      },
-    },
+    type: ApiResponseDto<{
+      posts: PostResponseDto[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    }>,
   })
   @ApiResponse({
     status: 403,
@@ -80,7 +112,7 @@ export class PostsController {
   @ApiResponse({
     status: 200,
     description: '게시물이 성공적으로 조회되었습니다.',
-    type: PostResponseDto,
+    type: ApiResponseDto<PostResponseDto>,
   })
   @ApiResponse({
     status: 404,
@@ -103,7 +135,7 @@ export class PostsController {
   @ApiResponse({
     status: 200,
     description: '게시물이 성공적으로 수정되었습니다.',
-    type: PostResponseDto,
+    type: ApiResponseDto<PostResponseDto>,
   })
   @ApiResponse({
     status: 404,
@@ -131,7 +163,7 @@ export class PostsController {
   @ApiResponse({
     status: 200,
     description: '게시물 상태가 성공적으로 변경되었습니다.',
-    type: PostResponseDto,
+    type: ApiResponseDto<PostResponseDto>,
   })
   @ApiResponse({
     status: 404,
@@ -186,21 +218,15 @@ export class PostsController {
   @ApiResponse({
     status: 200,
     description: '게시물 타임라인이 성공적으로 조회되었습니다.',
-    schema: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          postId: { type: 'string' },
-          eventType: { type: 'string' },
-          description: { type: 'string' },
-          metadata: { type: 'object' },
-          createdAt: { type: 'string', format: 'date-time' },
-          updatedAt: { type: 'string', format: 'date-time' },
-        },
-      },
-    },
+    type: ApiResponseDto<Array<{
+      id: string;
+      postId: string;
+      eventType: string;
+      description: string;
+      metadata: any;
+      createdAt: string;
+      updatedAt: string;
+    }>>,
   })
   @ApiResponse({
     status: 404,

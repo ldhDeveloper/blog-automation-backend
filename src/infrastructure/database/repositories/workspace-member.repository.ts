@@ -18,16 +18,19 @@ export class WorkspaceMemberRepository extends BaseRepository {
    * 워크스페이스와 사용자로 멤버십 조회
    */
   async findByWorkspaceAndUser(workspaceId: string, userId: string): Promise<WorkspaceMember | null> {
-    const result = await this.drizzle.db
-      .select()
-      .from(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.workspaceId, workspaceId),
-          eq(workspaceMembers.userId, userId)
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, workspaceId),
+            eq(workspaceMembers.userId, userId)
+          )
         )
-      )
-      .limit(1);
+        .limit(1),
+      `findByWorkspaceAndUser(${workspaceId}, ${userId})`
+    );
     
     return result[0] || null;
   }
@@ -36,53 +39,65 @@ export class WorkspaceMemberRepository extends BaseRepository {
    * 워크스페이스의 모든 멤버 조회
    */
   async findByWorkspace(workspaceId: string): Promise<WorkspaceMember[]> {
-    return await this.drizzle.db
-      .select()
-      .from(workspaceMembers)
-      .where(eq(workspaceMembers.workspaceId, workspaceId))
-      .orderBy(workspaceMembers.joinedAt);
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(workspaceMembers)
+        .where(eq(workspaceMembers.workspaceId, workspaceId))
+        .orderBy(workspaceMembers.joinedAt),
+      `findByWorkspace(${workspaceId})`
+    );
   }
 
   /**
    * 사용자의 모든 멤버십 조회
    */
   async findByUser(userId: string): Promise<WorkspaceMember[]> {
-    return await this.drizzle.db
-      .select()
-      .from(workspaceMembers)
-      .where(eq(workspaceMembers.userId, userId))
-      .orderBy(workspaceMembers.joinedAt);
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(workspaceMembers)
+        .where(eq(workspaceMembers.userId, userId))
+        .orderBy(workspaceMembers.joinedAt),
+      `findByUser(${userId})`
+    );
   }
 
   /**
    * 역할별 멤버 조회
    */
   async findByRole(workspaceId: string, role: WorkspaceRole): Promise<WorkspaceMember[]> {
-    return await this.drizzle.db
-      .select()
-      .from(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.workspaceId, workspaceId),
-          eq(workspaceMembers.role, role)
+    return await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select()
+        .from(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, workspaceId),
+            eq(workspaceMembers.role, role)
+          )
         )
-      )
-      .orderBy(workspaceMembers.joinedAt);
+        .orderBy(workspaceMembers.joinedAt),
+      `findByRole(${workspaceId}, ${role})`
+    );
   }
 
   /**
    * 워크스페이스 멤버 수 조회
    */
   async countByWorkspace(workspaceId: string): Promise<number> {
-    const result = await this.drizzle.db
-      .select({ count: count() })
-      .from(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.workspaceId, workspaceId),
-          eq(workspaceMembers.isActive, true)
-        )
-      );
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.workspaceId, workspaceId),
+            eq(workspaceMembers.isActive, true)
+          )
+        ),
+      `countByWorkspace(${workspaceId})`
+    );
     
     return result[0]?.count || 0;
   }
@@ -91,15 +106,18 @@ export class WorkspaceMemberRepository extends BaseRepository {
    * 사용자의 워크스페이스 멤버 수 조회
    */
   async countByUser(userId: string): Promise<number> {
-    const result = await this.drizzle.db
-      .select({ count: count() })
-      .from(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.userId, userId),
-          eq(workspaceMembers.isActive, true)
-        )
-      );
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(workspaceMembers)
+        .where(
+          and(
+            eq(workspaceMembers.userId, userId),
+            eq(workspaceMembers.isActive, true)
+          )
+        ),
+      `countByUser(${userId})`
+    );
     
     return result[0]?.count || 0;
   }

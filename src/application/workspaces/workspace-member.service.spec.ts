@@ -86,7 +86,7 @@ describe('WorkspaceMemberService', () => {
   describe('addMember', () => {
     const addMemberDto: AddMemberDto = {
       userId: mockMemberUserId,
-      role: WorkspaceRole.EDITOR,
+      role: WorkspaceRole.MEMBER,
     };
 
     it('새로운 멤버를 성공적으로 추가한다', async () => {

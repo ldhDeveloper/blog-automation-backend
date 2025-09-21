@@ -1,7 +1,7 @@
 import { pgTable, uuid, varchar, timestamp, boolean, text, pgEnum } from 'drizzle-orm/pg-core';
 
 // 사용자 역할 enum 정의
-export const userRoleEnum = pgEnum('user_role', ['admin', 'member', 'guest', 'owner']);
+export const userRoleEnum = pgEnum('user_role', ['owner', 'admin', 'member']);
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),

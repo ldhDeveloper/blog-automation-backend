@@ -8,6 +8,8 @@ export enum PostStatus {
   PUBLISH = 'publish',
   PUBLISHED = 'published',
   FAILED = 'failed',
+  GENERATING = 'generating',
+  READY = 'ready',
 }
 
 export enum PostEventType {
@@ -38,6 +40,12 @@ export class Post extends BaseEntity {
     private readonly scheduledAt: Date | null,
     private readonly publishedAt: Date | null,
     private readonly metadata: Record<string, any> | null,
+    private readonly topic: string | null = null,
+    private readonly excerpt: string | null = null,
+    private readonly isPublic: boolean = false,
+    private readonly allowComments: boolean = true,
+    private readonly notifyFollowers: boolean = false,
+    private readonly tags: string[] = [],
     createdAt?: Date,
     updatedAt?: Date
   ) {
@@ -89,16 +97,42 @@ export class Post extends BaseEntity {
     return this.metadata ? { ...this.metadata } : null;
   }
 
+  getTopic(): string | null {
+    return this.topic;
+  }
+
+  getExcerpt(): string | null {
+    return this.excerpt;
+  }
+
+  getIsPublic(): boolean {
+    return this.isPublic;
+  }
+
+  getAllowComments(): boolean {
+    return this.allowComments;
+  }
+
+  getNotifyFollowers(): boolean {
+    return this.notifyFollowers;
+  }
+
+  getTags(): string[] {
+    return [...this.tags];
+  }
+
   // Business logic methods
   canTransitionTo(newStatus: PostStatus): boolean {
     const validTransitions: Record<PostStatus, PostStatus[]> = {
-      [PostStatus.IDEATE]: [PostStatus.DRAFT, PostStatus.FAILED],
-      [PostStatus.DRAFT]: [PostStatus.IMAGE, PostStatus.SEO, PostStatus.FAILED],
-      [PostStatus.IMAGE]: [PostStatus.SEO, PostStatus.DRAFT, PostStatus.FAILED],
-      [PostStatus.SEO]: [PostStatus.PUBLISH, PostStatus.DRAFT, PostStatus.FAILED],
+      [PostStatus.IDEATE]: [PostStatus.DRAFT, PostStatus.GENERATING, PostStatus.FAILED],
+      [PostStatus.DRAFT]: [PostStatus.IMAGE, PostStatus.SEO, PostStatus.GENERATING, PostStatus.FAILED],
+      [PostStatus.IMAGE]: [PostStatus.SEO, PostStatus.DRAFT, PostStatus.GENERATING, PostStatus.FAILED],
+      [PostStatus.SEO]: [PostStatus.PUBLISH, PostStatus.DRAFT, PostStatus.GENERATING, PostStatus.FAILED],
       [PostStatus.PUBLISH]: [PostStatus.PUBLISHED, PostStatus.FAILED],
       [PostStatus.PUBLISHED]: [PostStatus.FAILED],
       [PostStatus.FAILED]: [PostStatus.DRAFT, PostStatus.IDEATE],
+      [PostStatus.GENERATING]: [PostStatus.READY, PostStatus.FAILED],
+      [PostStatus.READY]: [PostStatus.PUBLISH, PostStatus.DRAFT, PostStatus.FAILED],
     };
 
     return validTransitions[this.status]?.includes(newStatus) ?? false;
@@ -123,6 +157,7 @@ export class Post extends BaseEntity {
       PostStatus.IMAGE,
       PostStatus.SEO,
       PostStatus.FAILED,
+      PostStatus.READY,
     ].includes(this.status);
   }
 
@@ -131,61 +166,57 @@ export class Post extends BaseEntity {
   }
 
   // Update methods (return new instances for immutability)
-  updateTitle(newTitle: string): Post {
+  private createUpdatedPost(updates: Partial<{
+    title: string;
+    content: string | null;
+    status: PostStatus;
+    keywords: string[];
+    externalId: string | null;
+    scheduledAt: Date | null;
+    publishedAt: Date | null;
+    metadata: Record<string, any> | null;
+    topic: string | null;
+    excerpt: string | null;
+    isPublic: boolean;
+    allowComments: boolean;
+    notifyFollowers: boolean;
+    tags: string[];
+    channelId: string | null;
+  }>): Post {
     return new Post(
       this.id,
-      newTitle,
-      this.content,
+      updates.title ?? this.title,
+      updates.content ?? this.content,
       this.workspaceId,
       this.userId,
-      this.channelId,
-      this.status,
-      this.keywords,
-      this.externalId,
-      this.scheduledAt,
-      this.publishedAt,
-      this.metadata,
+      updates.channelId ?? this.channelId,
+      updates.status ?? this.status,
+      updates.keywords ?? this.keywords,
+      updates.externalId ?? this.externalId,
+      updates.scheduledAt ?? this.scheduledAt,
+      updates.publishedAt ?? this.publishedAt,
+      updates.metadata ?? this.metadata,
+      updates.topic ?? this.topic,
+      updates.excerpt ?? this.excerpt,
+      updates.isPublic ?? this.isPublic,
+      updates.allowComments ?? this.allowComments,
+      updates.notifyFollowers ?? this.notifyFollowers,
+      updates.tags ?? this.tags,
       this.createdAt,
       new Date()
     );
+  }
+
+  updateTitle(newTitle: string): Post {
+    return this.createUpdatedPost({ title: newTitle });
   }
 
   updateContent(newContent: string): Post {
-    return new Post(
-      this.id,
-      this.title,
-      newContent,
-      this.workspaceId,
-      this.userId,
-      this.channelId,
-      this.status,
-      this.keywords,
-      this.externalId,
-      this.scheduledAt,
-      this.publishedAt,
-      this.metadata,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ content: newContent });
   }
 
   updateKeywords(newKeywords: string[]): Post {
-    return new Post(
-      this.id,
-      this.title,
-      this.content,
-      this.workspaceId,
-      this.userId,
-      this.channelId,
-      this.status,
-      [...newKeywords],
-      this.externalId,
-      this.scheduledAt,
-      this.publishedAt,
-      this.metadata,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ keywords: [...newKeywords] });
   }
 
   updateStatus(newStatus: PostStatus): Post {
@@ -197,98 +228,52 @@ export class Post extends BaseEntity {
 
     const publishedAt = newStatus === PostStatus.PUBLISHED ? new Date() : this.publishedAt;
 
-    return new Post(
-      this.id,
-      this.title,
-      this.content,
-      this.workspaceId,
-      this.userId,
-      this.channelId,
-      newStatus,
-      this.keywords,
-      this.externalId,
-      this.scheduledAt,
-      publishedAt,
-      this.metadata,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ 
+      status: newStatus,
+      publishedAt 
+    });
   }
 
   updateScheduledAt(scheduledAt: Date | null): Post {
-    return new Post(
-      this.id,
-      this.title,
-      this.content,
-      this.workspaceId,
-      this.userId,
-      this.channelId,
-      this.status,
-      this.keywords,
-      this.externalId,
-      scheduledAt,
-      this.publishedAt,
-      this.metadata,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ scheduledAt });
   }
 
   updateMetadata(metadata: Record<string, any> | null): Post {
-    return new Post(
-      this.id,
-      this.title,
-      this.content,
-      this.workspaceId,
-      this.userId,
-      this.channelId,
-      this.status,
-      this.keywords,
-      this.externalId,
-      this.scheduledAt,
-      this.publishedAt,
-      metadata ? { ...metadata } : null,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ 
+      metadata: metadata ? { ...metadata } : null 
+    });
   }
 
   updateChannel(channelId: string | null): Post {
-    return new Post(
-      this.id,
-      this.title,
-      this.content,
-      this.workspaceId,
-      this.userId,
-      channelId,
-      this.status,
-      this.keywords,
-      this.externalId,
-      this.scheduledAt,
-      this.publishedAt,
-      this.metadata,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ channelId });
   }
 
   updateExternalId(externalId: string | null): Post {
-    return new Post(
-      this.id,
-      this.title,
-      this.content,
-      this.workspaceId,
-      this.userId,
-      this.channelId,
-      this.status,
-      this.keywords,
-      externalId,
-      this.scheduledAt,
-      this.publishedAt,
-      this.metadata,
-      this.createdAt,
-      new Date()
-    );
+    return this.createUpdatedPost({ externalId });
+  }
+
+  updateTopic(topic: string | null): Post {
+    return this.createUpdatedPost({ topic });
+  }
+
+  updateExcerpt(excerpt: string | null): Post {
+    return this.createUpdatedPost({ excerpt });
+  }
+
+  updateIsPublic(isPublic: boolean): Post {
+    return this.createUpdatedPost({ isPublic });
+  }
+
+  updateAllowComments(allowComments: boolean): Post {
+    return this.createUpdatedPost({ allowComments });
+  }
+
+  updateNotifyFollowers(notifyFollowers: boolean): Post {
+    return this.createUpdatedPost({ notifyFollowers });
+  }
+
+  updateTags(tags: string[]): Post {
+    return this.createUpdatedPost({ tags: [...tags] });
   }
 
   // Static factory method
@@ -300,9 +285,15 @@ export class Post extends BaseEntity {
     channelId: string | null = null,
     keywords: string[] = [],
     scheduledAt: Date | null = null,
-    metadata: Record<string, any> | null = null
+    metadata: Record<string, any> | null = null,
+    topic: string | null = null,
+    excerpt: string | null = null,
+    isPublic: boolean = false,
+    allowComments: boolean = true,
+    notifyFollowers: boolean = false,
+    tags: string[] = []
   ): Post {
-    const id = crypto.randomUUID();
+    const id = require('crypto').randomUUID();
     const now = new Date();
 
     return new Post(
@@ -318,6 +309,12 @@ export class Post extends BaseEntity {
       scheduledAt,
       null, // publishedAt
       metadata,
+      topic,
+      excerpt,
+      isPublic,
+      allowComments,
+      notifyFollowers,
+      tags,
       now,
       now
     );
@@ -341,7 +338,13 @@ export class Post extends BaseEntity {
       this.externalId === other.externalId &&
       this.scheduledAt?.getTime() === other.scheduledAt?.getTime() &&
       this.publishedAt?.getTime() === other.publishedAt?.getTime() &&
-      JSON.stringify(this.metadata) === JSON.stringify(other.metadata)
+      JSON.stringify(this.metadata) === JSON.stringify(other.metadata) &&
+      this.topic === other.topic &&
+      this.excerpt === other.excerpt &&
+      this.isPublic === other.isPublic &&
+      this.allowComments === other.allowComments &&
+      this.notifyFollowers === other.notifyFollowers &&
+      JSON.stringify(this.tags) === JSON.stringify(other.tags)
     );
   }
 }

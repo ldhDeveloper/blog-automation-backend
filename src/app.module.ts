@@ -16,6 +16,7 @@ import { MonitoringModule } from './infrastructure/monitoring/monitoring.module'
 import { TimelineModule } from './timeline/timeline.module';
 import { ChannelsModule } from './channels/channels.module';
 import { DashboardModule } from './interfaces/dashboard/dashboard.module';
+import { CommonModule } from './common/common.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { DashboardModule } from './interfaces/dashboard/dashboard.module';
       isGlobal: true,
     }),
     CqrsModule,
+    CommonModule,
     SupabaseModule,
     DrizzleModule,
     AuthModule,

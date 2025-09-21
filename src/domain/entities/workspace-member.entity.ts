@@ -55,12 +55,8 @@ export class WorkspaceMember extends BaseEntity {
     return this.role === WorkspaceRole.ADMIN;
   }
 
-  isEditor(): boolean {
-    return this.role === WorkspaceRole.EDITOR;
-  }
-
-  isViewer(): boolean {
-    return this.role === WorkspaceRole.VIEWER;
+  isMember(): boolean {
+    return this.role === WorkspaceRole.MEMBER;
   }
 
   canManageMembers(): boolean {
@@ -72,7 +68,7 @@ export class WorkspaceMember extends BaseEntity {
   }
 
   canEditContent(): boolean {
-    return this.isOwner() || this.isAdmin() || this.isEditor();
+    return this.isOwner() || this.isAdmin() || this.isMember();
   }
 
   canViewContent(): boolean {
@@ -84,6 +80,19 @@ export class WorkspaceMember extends BaseEntity {
       return false;
     }
     return this.id === entity.id;
+  }
+
+  toDrizzle() {
+    return {
+      id: this.id,
+      workspace_id: this.workspaceId,
+      user_id: this.userId,
+      role: this.role,
+      isActive: this.isActive,
+      joinedAt: this.joinedAt,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
+    };
   }
 
   static create(

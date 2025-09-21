@@ -22,7 +22,7 @@ export class WorkspaceMemberResponseDto {
 
   @ApiProperty({
     description: '멤버 역할',
-    example: WorkspaceRole.EDITOR,
+    example: WorkspaceRole.MEMBER,
     enum: WorkspaceRole,
   })
   role: WorkspaceRole;

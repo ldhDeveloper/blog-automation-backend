@@ -89,7 +89,7 @@ export class WorkspacePermissionGuard implements CanActivate {
       return true; // 소유자와 관리자는 모든 것을 편집할 수 있음
     }
     
-    if (role === WorkspaceRole.EDITOR) {
+    if (role === WorkspaceRole.MEMBER) {
       return resource === 'content'; // 에디터는 콘텐츠만 편집 가능
     }
     

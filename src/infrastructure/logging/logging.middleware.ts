@@ -10,6 +10,16 @@ export class LoggingMiddleware implements NestMiddleware {
     const requestId = uuidv4();
     const startTime = Date.now();
     
+    // POST 요청의 경우 Raw Body 확인
+    if (req.method === 'POST' && req.url === '/posts') {
+      this.logger.log('=== LoggingMiddleware POST /posts ===');
+      this.logger.log('Raw Body:', JSON.stringify(req.body, null, 2));
+      this.logger.log('Body Type:', typeof req.body);
+      this.logger.log('Body Keys:', Object.keys(req.body || {}));
+      this.logger.log('Content-Type:', req.get('Content-Type'));
+      this.logger.log('=====================================');
+    }
+    
     // 요청 정보 로깅
     this.logger.log({
       requestId,

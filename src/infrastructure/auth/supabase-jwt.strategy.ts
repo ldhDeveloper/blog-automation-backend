@@ -34,9 +34,6 @@ export class SupabaseJwtStrategy extends PassportStrategy(Strategy, 'supabase-jw
       if (!payload.sub || !payload.email) {
         throw new UnauthorizedException('유효하지 않은 토큰입니다.');
       }
-
-      console.log('SupabaseJwtStrategy - JWT payload:', payload);
-
       // 사용자 정보를 직접 구성 (Supabase JWT에서 직접 추출)
       const user = {
         id: payload.sub,
@@ -46,8 +43,6 @@ export class SupabaseJwtStrategy extends PassportStrategy(Strategy, 'supabase-jw
         app_metadata: payload.app_metadata || {},
         workspaceId: payload.user_metadata?.workspaceId,
       };
-
-      console.log('SupabaseJwtStrategy - Validated user:', user);
       return user;
     } catch (error) {
       console.error('SupabaseJwtStrategy - Validation error:', error);

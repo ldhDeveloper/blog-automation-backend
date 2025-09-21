@@ -1,13 +1,13 @@
 CREATE TYPE "public"."channel_platform" AS ENUM('wordpress', 'medium', 'hashnode', 'dev_to');--> statement-breakpoint
 CREATE TYPE "public"."channel_status" AS ENUM('active', 'inactive', 'error', 'pending');--> statement-breakpoint
-CREATE TYPE "public"."platform" AS ENUM('wordpress');--> statement-breakpoint
+CREATE TYPE "public"."platform" AS ENUM('wordpress', 'youtube', 'tiktok', 'instagram', 'twitter', 'facebook', 'linkedin', 'medium', 'devto', 'hashnode');--> statement-breakpoint
 CREATE TYPE "public"."status" AS ENUM('active', 'inactive', 'error', 'connecting', 'pending');--> statement-breakpoint
-CREATE TYPE "public"."content_status" AS ENUM('draft', 'generating', 'ready', 'published', 'failed');--> statement-breakpoint
-CREATE TYPE "public"."user_role" AS ENUM('admin', 'member', 'guest', 'owner');--> statement-breakpoint
-CREATE TYPE "public"."workspace_role" AS ENUM('owner', 'admin', 'editor', 'viewer');--> statement-breakpoint
+CREATE TYPE "public"."content_status" AS ENUM('ideate', 'draft', 'image', 'seo', 'publish', 'published', 'failed', 'generating', 'ready');--> statement-breakpoint
+CREATE TYPE "public"."user_role" AS ENUM('owner', 'admin', 'member');--> statement-breakpoint
+CREATE TYPE "public"."workspace_role" AS ENUM('owner', 'admin', 'member');--> statement-breakpoint
 CREATE TYPE "public"."job_status" AS ENUM('pending', 'running', 'completed', 'failed', 'cancelled');--> statement-breakpoint
-CREATE TYPE "public"."job_type" AS ENUM('content_generation', 'content_publish', 'content_sync', 'ai_analysis', 'scheduled_publish');--> statement-breakpoint
-CREATE TYPE "public"."event_type" AS ENUM('created', 'updated', 'published', 'unpublished', 'scheduled', 'failed', 'ai_generated', 'ai_edited', 'sync_started', 'sync_completed', 'sync_failed');--> statement-breakpoint
+CREATE TYPE "public"."job_type" AS ENUM('content_generation', 'content_publish', 'content_sync', 'ai_analysis', 'scheduled_publish', 'image_generation', 'seo_optimization', 'social_media_post', 'email_campaign', 'data_export', 'backup_creation', 'analytics_report', 'content_translation', 'video_processing', 'audio_processing');--> statement-breakpoint
+CREATE TYPE "public"."event_type" AS ENUM('ideate', 'draft', 'image', 'seo', 'publish', 'created', 'updated', 'published', 'unpublished', 'scheduled', 'failed', 'ai_generated', 'ai_edited', 'sync_started', 'sync_completed', 'sync_failed');--> statement-breakpoint
 CREATE TABLE "channels" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"workspace_id" uuid NOT NULL,
@@ -30,12 +30,17 @@ CREATE TABLE "posts" (
 	"channel_id" uuid,
 	"author_id" uuid NOT NULL,
 	"title" varchar(255) NOT NULL,
+	"topic" varchar(100),
 	"slug" varchar(255),
 	"excerpt" text,
 	"content" text,
 	"keywords" text[],
-	"status" "content_status" DEFAULT 'draft' NOT NULL,
+	"tags" text[],
+	"status" "content_status" DEFAULT 'ideate' NOT NULL,
+	"is_public" boolean DEFAULT false,
 	"is_published" boolean DEFAULT false,
+	"allow_comments" boolean DEFAULT true,
+	"notify_followers" boolean DEFAULT false,
 	"published_at" timestamp,
 	"scheduled_at" timestamp,
 	"external_id" varchar(255),
@@ -62,6 +67,7 @@ CREATE TABLE "workspaces" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" varchar(255) NOT NULL,
 	"description" text,
+	"owner_id" uuid NOT NULL,
 	"slug" varchar(100) NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
@@ -73,7 +79,7 @@ CREATE TABLE "workspace_members" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"workspace_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
-	"role" "workspace_role" DEFAULT 'viewer' NOT NULL,
+	"role" "workspace_role" DEFAULT 'member' NOT NULL,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"joined_at" timestamp DEFAULT now() NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
