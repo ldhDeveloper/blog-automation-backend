@@ -1,13 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { GlobalExceptionFilter } from './infrastructure/filters/global-exception.filter';
-import { LoggingMiddleware } from './infrastructure/logging/logging.middleware';
-import { LoggerService } from './infrastructure/logging/logger.service';
-import { ErrorClassificationService } from './infrastructure/filters/error-classification.service';
-import { ErrorStatisticsService } from './infrastructure/filters/error-statistics.service';
-import { ErrorNotificationService } from './infrastructure/filters/error-notification.service';
-import { MetricsMiddleware } from './infrastructure/monitoring/metrics.middleware';
+import { GlobalExceptionFilter } from './shared/filters/global-exception.filter';
+import { LoggingMiddleware } from './shared/logging/logging.middleware';
+import { LoggerService } from './shared/logging/logger.service';
+import { ErrorClassificationService } from './shared/filters/error-classification.service';
+import { ErrorStatisticsService } from './shared/filters/error-statistics.service';
+import { ErrorNotificationService } from './shared/filters/error-notification.service';
+import { MetricsMiddleware } from './shared/monitoring/metrics.middleware';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
