@@ -22,6 +22,7 @@ import { PostsModule } from './modules/posts/posts.module';
 import { TimelineModule } from './modules/timeline/timeline.module';
 import { ChannelsModule } from './modules/channels/channels.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { JobsModule } from './modules/jobs/jobs.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     TimelineModule,
     ChannelsModule,
     DashboardModule,
+    JobsModule,
   ],
   controllers: [AppController],
   providers: [

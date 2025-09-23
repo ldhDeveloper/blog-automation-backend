@@ -1,0 +1,25 @@
+# Task ID: 7
+# Title: 작업 관리 모듈 구현
+# Status: pending
+# Dependencies: 2, 5, 6
+# Priority: medium
+# Description: 작업 목록 조회, 상세 조회 및 n8n 콜백 처리 기능 구현
+# Details:
+1. 작업 모듈 생성: `nest g module jobs`
+2. 컨트롤러 및 서비스 생성
+3. 공개 엔드포인트 구현:
+   - GET /api/jobs: 작업 목록 조회
+   - GET /api/jobs/:id: 작업 상세 조회
+4. 내부 콜백 엔드포인트 구현 (n8n → NestJS):
+   - POST /api/internal/jobs: 작업 생성
+   - PUT /api/internal/jobs/:id: 작업 상태 업데이트
+5. 작업 상태 변경 시 타임라인 이벤트 기록 로직 구현
+6. 내부 API 보안 (API 키 또는 IP 기반 제한)
+7. 감사 로깅 구현 (작업 상태 변경 기록)
+
+# Test Strategy:
+1. 유닛 테스트: 서비스 및 컨트롤러 메서드 테스트
+2. 통합 테스트: API 엔드포인트 테스트
+3. 내부 API 보안 테스트: 인증 없이 접근 시도 테스트
+4. 타임라인 이벤트 테스트: 작업 상태 변경 시 이벤트 기록 확인
+5. n8n 콜백 시뮬레이션 테스트: 다양한 상태 업데이트 시나리오 테스트

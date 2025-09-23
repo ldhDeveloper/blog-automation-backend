@@ -119,7 +119,7 @@ export class PostsService {
         createdPost.workspaceId  // getWorkspaceId() 대신 직접 속성 접근
       );
 
-      await this.postTimelineEventRepository.create(createdEvent);
+      await this.postTimelineEventRepository.create(createdEvent.toDrizzle());
       console.log('Timeline event created');
 
       console.log('Mapping to response DTO...');

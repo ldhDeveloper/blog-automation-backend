@@ -366,4 +366,18 @@ export class PostTimelineEvent extends BaseEntity {
       JSON.stringify(this.metadata) === JSON.stringify(other.metadata)
     );
   }
+
+  // Drizzle 변환 메서드
+  toDrizzle(): Record<string, any> {
+    return {
+      id: this.id,
+      postId: this.postId,
+      userId: this.userId,
+      type: this.eventType, // PostEventType enum 값을 그대로 사용
+      title: this.title,
+      description: this.description,
+      metadata: this.metadata,
+      createdAt: this.createdAt,
+    };
+  }
 }

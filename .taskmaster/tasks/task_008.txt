@@ -1,0 +1,21 @@
+# Task ID: 8
+# Title: 사용자 프로필 관리 모듈 구현
+# Status: pending
+# Dependencies: 1, 2
+# Priority: low
+# Description: 사용자 프로필 조회 및 수정 기능 구현
+# Details:
+1. 사용자 모듈 생성: `nest g module users`
+2. 컨트롤러 및 서비스 생성
+3. 엔드포인트 구현:
+   - GET /api/user/profile: 현재 사용자 프로필 조회
+   - PUT /api/user/profile: 현재 사용자 프로필 수정
+4. Supabase 사용자 정보와 프로필 정보 동기화 로직
+5. 프로필 이미지 처리 (선택적)
+6. 사용자별 기본 설정 관리
+
+# Test Strategy:
+1. 유닛 테스트: 서비스 및 컨트롤러 메서드 테스트
+2. 통합 테스트: API 엔드포인트 테스트
+3. 인증 테스트: 인증된 사용자만 접근 가능한지 테스트
+4. Supabase 동기화 테스트: 사용자 정보 변경 시 동기화 테스트

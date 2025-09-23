@@ -1,0 +1,122 @@
+# Task ID: 1
+# Title: 프로젝트 초기 설정 및 인증 모듈 구현
+# Status: done
+# Dependencies: None
+# Priority: high
+# Description: NestJS 프로젝트 초기화, 기본 구조 설정 및 Supabase JWT 기반 인증 모듈 구현
+# Details:
+1. NestJS 프로젝트 생성: `nest new blog-automation-backend`
+2. 필요한 패키지 설치: `@nestjs/config`, `@supabase/supabase-js`, `@nestjs/passport`, `passport-jwt`
+3. 헥사고날 아키텍처 기본 구조 설정 (controllers, services, repositories, domain)
+4. Supabase JWT 검증 로직 구현:
+   - JwtStrategy 생성
+   - AuthGuard 구현
+   - 사용자 정보 추출 데코레이터 생성
+5. 역할 기반 접근 제어(RBAC) 구현:
+   - 워크스페이스 소유자/멤버 권한 확인 로직
+   - RoleGuard 구현
+6. 환경 변수 설정 (Supabase URL, API 키 등)
+
+# Test Strategy:
+1. 유닛 테스트: JwtStrategy, AuthGuard 테스트
+2. 통합 테스트: 인증이 필요한 엔드포인트에 유효/무효 토큰으로 요청
+3. 역할 기반 접근 제어 테스트: 다양한 역할로 API 접근 테스트
+4. 모의 Supabase 응답으로 인증 흐름 테스트
+
+# Subtasks:
+## 1. NestJS 프로젝트 생성 및 기본 환경 구축 [done]
+### Dependencies: None
+### Description: NestJS CLI를 사용하여 프로젝트를 생성하고, 개발에 필요한 Node.js 및 IDE 환경을 준비한다.
+### Details:
+Node.js와 NestJS CLI를 설치한 후, 'nest new blog-automation-backend' 명령어로 프로젝트를 생성한다. 프로젝트 구조와 주요 파일(main.ts 등)을 확인한다.
+
+## 2. 필수 패키지 설치 및 환경 변수 설정 [done]
+### Dependencies: 1.1
+### Description: 인증 및 환경설정에 필요한 패키지(@nestjs/config, @supabase/supabase-js, @nestjs/passport, passport-jwt 등)를 설치하고, 환경 변수 파일을 구성한다.
+### Details:
+npm 또는 yarn을 사용해 필요한 패키지를 설치하고, .env 파일에 Supabase URL, API 키 등 주요 환경 변수를 추가한다.
+<info added on 2025-09-05T09:24:04.324Z>
+인증 관련 패키지 설치 및 환경 설정이 완료되었습니다:
+
+- @nestjs/passport, @nestjs/jwt, passport, passport-jwt, @types/passport-jwt 패키지 설치 완료
+- ConfigModule이 app.module.ts에 이미 적절히 구성됨
+- .env.example 파일에 필요한 환경 변수(Supabase URL, API 키 등)가 적절히 정의됨
+
+이제 다음 단계인 헥사고날 아키텍처 기본 구조 설계를 진행할 준비가 되었습니다.
+</info added on 2025-09-05T09:24:04.324Z>
+
+## 3. 헥사고날 아키텍처 기본 구조 설계 [done]
+### Dependencies: 1.2
+### Description: 컨트롤러, 서비스, 리포지토리, 도메인 계층 등 헥사고날 아키텍처의 기본 폴더 및 파일 구조를 설계하고 생성한다.
+### Details:
+src 디렉토리 내에 controllers, services, repositories, domain 등 폴더를 생성하고, 각 계층별로 샘플 파일을 작성한다.
+<info added on 2025-09-05T09:25:18.013Z>
+✅ 헥사고날 아키텍처 기본 구조 설계 완료
+
+생성된 파일들:
+- src/domain/auth/auth.types.ts - 인증 관련 타입 정의
+- src/application/auth/auth.service.ts - 인증 서비스 로직
+- src/infrastructure/auth/jwt.strategy.ts - JWT 전략
+- src/infrastructure/auth/auth.guard.ts - JWT 인증 가드
+- src/infrastructure/auth/role.guard.ts - 역할 기반 접근 제어 가드
+- src/infrastructure/decorators/ - 커스텀 데코레이터들
+- src/interfaces/auth/auth.controller.ts - 인증 컨트롤러
+- src/application/auth/auth.module.ts - 인증 모듈
+
+app.module.ts에 AuthModule 추가 완료
+
+다음 단계: Supabase JWT 인증 모듈 구현
+</info added on 2025-09-05T09:25:18.013Z>
+
+## 4. Supabase JWT 인증 모듈 구현 [done]
+### Dependencies: 1.3
+### Description: Supabase JWT 토큰을 검증하는 JwtStrategy, AuthGuard, 사용자 정보 추출 데코레이터를 구현한다.
+### Details:
+passport-jwt를 활용해 JwtStrategy를 작성하고, 인증이 필요한 라우트에 AuthGuard를 적용한다. 사용자 정보를 추출하는 커스텀 데코레이터를 구현한다.
+<info added on 2025-09-05T09:27:56.585Z>
+Supabase JWT 인증 모듈 구현이 완료되었습니다.
+
+구현된 기능들:
+- AuthService에 Supabase 클라이언트 통합
+- loginWithSupabase 메서드로 실제 Supabase 인증 처리
+- JWT Strategy 개선으로 토큰 검증 강화
+- AuthController에 Public 데코레이터 적용
+- 토큰 갱신(refresh) 엔드포인트 추가
+- 기본 유닛 테스트 작성
+
+주요 개선사항:
+- Supabase Admin API를 통한 사용자 정보 조회
+- 사용자 메타데이터에서 역할 정보 추출
+- 에러 처리 및 예외 상황 대응
+- JWT 알고리즘 명시 (HS256)
+
+다음 단계: 역할 기반 접근 제어(RBAC) 및 RoleGuard 구현
+</info added on 2025-09-05T09:27:56.585Z>
+
+## 5. 역할 기반 접근 제어(RBAC) 및 RoleGuard 구현 [done]
+### Dependencies: 1.4
+### Description: 워크스페이스 소유자/멤버 권한 확인 로직과 RoleGuard를 구현하여 역할 기반 접근 제어를 적용한다.
+### Details:
+사용자 역할 정보를 기반으로 접근 권한을 제어하는 RoleGuard를 작성하고, 워크스페이스 소유자/멤버 권한 확인 로직을 구현한다.
+<info added on 2025-09-05T09:29:24.365Z>
+✅ 역할 기반 접근 제어(RBAC) 및 RoleGuard 구현 완료
+
+구현된 기능들:
+- PermissionService: 역할별 권한 관리 및 권한 확인 로직
+- WorkspaceGuard: 워크스페이스 접근 권한 확인
+- PermissionGuard: 리소스별 액션 권한 확인
+- 커스텀 데코레이터들:
+  - @RequireWorkspace(): 워크스페이스 접근 권한 요구
+  - @RequirePermissions(): 특정 리소스/액션 권한 요구
+  - @Roles(): 역할 기반 접근 제어
+
+권한 체계:
+- OWNER: 모든 권한 (워크스페이스 관리, 멤버 관리 포함)
+- ADMIN: 워크스페이스 수정, 채널/포스트/태스크 관리
+- MEMBER: 기본 읽기 권한, 자신의 포스트만 수정/삭제
+
+테스트 결과: 모든 유닛 테스트 통과 (4/4)
+
+첫 번째 작업 "프로젝트 초기 설정 및 인증 모듈 구현" 완료!
+</info added on 2025-09-05T09:29:24.365Z>
+
