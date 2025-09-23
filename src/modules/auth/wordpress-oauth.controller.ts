@@ -58,11 +58,11 @@ export class WordPressOAuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ 
     summary: 'WordPress OAuth 콜백 처리',
-    description: 'WordPress.com OAuth 인증 후 받은 코드를 토큰으로 교환합니다.'
+    description: 'WordPress.com OAuth 인증 후 받은 코드를 토큰으로 교환하고 사이트 정보를 조회합니다.'
   })
   @ApiResponse({
     status: 200,
-    description: '토큰 교환이 성공적으로 완료되었습니다.',
+    description: '토큰 교환 및 사이트 정보 조회가 성공적으로 완료되었습니다.',
     type: ApiResponseDto<WordPressTokenResponseDto>,
   })
   @ApiResponse({
@@ -70,19 +70,32 @@ export class WordPressOAuthController {
     description: '잘못된 인증 코드입니다.',
   })
   @ApiResponse({
+    status: 404,
+    description: 'WordPress 사이트를 찾을 수 없습니다.',
+  })
+  @ApiResponse({
     status: 500,
     description: '토큰 교환 처리 중 오류가 발생했습니다.',
   })
   async handleCallback(@Body() callbackDto: WordPressCallbackDto): Promise<WordPressTokenResponseDto> {
-    this.logger.log('WordPress OAuth 콜백 처리:', callbackDto);
+    this.logger.log('WordPress OAuth 콜백 처리:', {
+      code: callbackDto.code ? 'present' : 'missing',
+      state: callbackDto.state ? 'present' : 'missing',
+    });
     
     try {
-      const result = await this.wordpressOAuthService.exchangeCodeForTokens(callbackDto.code);
-      this.logger.log('토큰 교환 완료');
+      const result = await this.wordpressOAuthService.handleCallback(callbackDto);
+      
+      this.logger.log('WordPress OAuth 콜백 처리 성공:', {
+        siteUrl: result.siteInfo.siteUrl,
+        siteId: result.siteInfo.siteId,
+        hasAccessToken: !!result.accessToken,
+        hasRefreshToken: !!result.refreshToken,
+      });
       
       return result;
     } catch (error) {
-      this.logger.error('토큰 교환 실패:', error);
+      this.logger.error('WordPress OAuth 콜백 처리 실패:', error);
       throw error;
     }
   }

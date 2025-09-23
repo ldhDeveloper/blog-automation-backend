@@ -25,12 +25,23 @@ export abstract class BaseRepository {
   protected abstract get table(): PgTable;
 
   /**
+   * 테이블 이름을 안전하게 가져오는 헬퍼 메서드
+   */
+  protected get tableName(): string {
+    try {
+      return this.table?._.name || 'unknown_table';
+    } catch (error) {
+      return 'unknown_table';
+    }
+  }
+
+  /**
    * 모든 레코드 조회
    */
   async findAll<T = any>(): Promise<T[]> {
     return await this.drizzle.executeQuery(
       () => this.drizzle.db.select().from(this.table),
-      `findAll(${this.table._.name})`
+      `findAll(${this.tableName})`
     ) as T[];
   }
 
@@ -44,7 +55,7 @@ export abstract class BaseRepository {
         .from(this.table)
         .where(eq((this.table as any).id, id))
         .limit(1),
-      `findById(${this.table._.name}, ${id})`
+      `findById(${this.tableName}, ${id})`
     );
     
     return (result[0] as T) || null;
@@ -63,7 +74,7 @@ export abstract class BaseRepository {
         .select()
         .from(this.table)
         .where(and(...whereConditions)),
-      `findWhere(${this.table._.name}, ${JSON.stringify(conditions)})`
+      `findWhere(${this.tableName}, ${JSON.stringify(conditions)})`
     ) as T[];
   }
 
@@ -78,12 +89,12 @@ export abstract class BaseRepository {
           .insert(this.table)
           .values(data)
           .returning(),
-        `created table`
+        `create(${this.tableName})`
       );
       
       return result[0] as T;
     } catch (error) {
-      console.error(`create(${this.table._.name}) error:`, error);
+      console.error(`create(${this.tableName}) error:`, error);
       throw error;
     }
   }
@@ -98,7 +109,7 @@ export abstract class BaseRepository {
         .set({ ...data, updatedAt: new Date() })
         .where(eq((this.table as any).id, id))
         .returning(),
-      `updateById(${this.table._.name}, ${id})`
+      `updateById(${this.tableName}, ${id})`
     );
     
     return (result[0] as T) || null;
@@ -113,7 +124,7 @@ export abstract class BaseRepository {
         .delete(this.table)
         .where(eq((this.table as any).id, id))
         .returning(),
-      `deleteById(${this.table._.name}, ${id})`
+      `deleteById(${this.tableName}, ${id})`
     );
     
     return result.length > 0;
@@ -144,7 +155,7 @@ export abstract class BaseRepository {
           .limit(limit)
           .offset(offset)
           .orderBy(desc((this.table as any).createdAt)),
-        `findPaginated(${this.table._.name}, page:${page}, limit:${limit})`
+        `findPaginated(${this.tableName}, page:${page}, limit:${limit})`
       ),
       
       this.drizzle.executeQuery(
@@ -152,7 +163,7 @@ export abstract class BaseRepository {
           .select({ count: count() })
           .from(this.table)
           .where(whereConditions.length > 0 ? and(...whereConditions) : undefined),
-        `findPaginatedCount(${this.table._.name})`
+        `findPaginatedCount(${this.tableName})`
       )
     ]);
 
@@ -184,7 +195,7 @@ export abstract class BaseRepository {
         .from(this.table)
         .where(and(...whereConditions))
         .limit(1),
-      `exists(${this.table._.name}, ${JSON.stringify(conditions)})`
+      `exists(${this.tableName}, ${JSON.stringify(conditions)})`
     );
 
     return result[0].count > 0;
@@ -205,7 +216,7 @@ export abstract class BaseRepository {
         .select({ count: count() })
         .from(this.table)
         .where(whereConditions.length > 0 ? and(...whereConditions) : undefined),
-      `count(${this.table._.name}, ${conditions ? JSON.stringify(conditions) : 'all'})`
+      `count(${this.tableName}, ${conditions ? JSON.stringify(conditions) : 'all'})`
     );
 
     return result[0].count;
@@ -226,7 +237,7 @@ export abstract class BaseRepository {
         .set(updateData)
         .where(eq((this.table as any).id, id))
         .returning(),
-      `update(${this.table._.name}, ${id})`
+      `update(${this.tableName}, ${id})`
     );
     
     return result[0] as T;

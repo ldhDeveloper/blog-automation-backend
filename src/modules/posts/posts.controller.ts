@@ -17,6 +17,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { PostsService } from './posts.service';
 import { CreatePostDto, UpdatePostDto, PostResponseDto, PostListQueryDto, UpdatePostStatusDto } from './dto';
+import { PostStatsDto } from './dto/post-stats.dto';
 import { SupabaseJwtGuard } from '../../shared/guards/supabase-jwt.guard';
 import { CurrentUser } from '../../shared/decorators/current-user.decorator';
 import { RequireWorkspaceView, RequireWorkspaceEdit } from '../../shared/decorators/workspace-permissions.decorator';
@@ -107,27 +108,23 @@ export class PostsController {
     return this.postsService.findAllPosts(query, userId);
   }
 
-  @Get(':id')
-  @ApiOperation({ summary: '게시물 상세 조회' })
+  @Get('stats')
+  @ApiOperation({ summary: '게시물 통계 조회' })
   @ApiResponse({
     status: 200,
-    description: '게시물이 성공적으로 조회되었습니다.',
-    type: ApiResponseDto<PostResponseDto>,
-  })
-  @ApiResponse({
-    status: 404,
-    description: '게시물을 찾을 수 없습니다.',
+    description: '게시물 통계가 성공적으로 조회되었습니다.',
+    type: ApiResponseDto<PostStatsDto>,
   })
   @ApiResponse({
     status: 403,
     description: '워크스페이스 접근 권한이 없습니다.',
   })
   @RequireWorkspaceView('content')
-  async findOne(
-    @Param('id') id: string,
+  async getPostStats(
     @CurrentUser('id') userId: string,
-  ): Promise<PostResponseDto> {
-    return this.postsService.findPostById(id, userId);
+  ): Promise<PostStatsDto> {
+    const workspace = await this.postsService.getCurrentWorkspace(userId);
+    return this.postsService.getPostStats(workspace.id);
   }
 
   @Patch(':id')
@@ -242,5 +239,78 @@ export class PostsController {
     @CurrentUser('id') userId: string,
   ) {
     return this.postsService.getPostTimeline(id, userId);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: '게시물 삭제' })
+  @ApiResponse({
+    status: 200,
+    description: '게시물이 성공적으로 삭제되었습니다.',
+  })
+  @ApiResponse({
+    status: 404,
+    description: '게시물을 찾을 수 없습니다.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: '워크스페이스 접근 권한이 없습니다.',
+  })
+  @RequireWorkspaceEdit('content')
+  async deletePost(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<{ success: boolean; message: string }> {
+    await this.postsService.deletePost(id, userId);
+    return {
+      success: true,
+      message: '포스트가 성공적으로 삭제되었습니다'
+    };
+  }
+
+  @Post(':id/retry')
+  @ApiOperation({ summary: '게시물 재시도' })
+  @ApiResponse({
+    status: 200,
+    description: '게시물 생성이 다시 시작되었습니다.',
+    type: ApiResponseDto<{ id: string; status: string; message: string }>,
+  })
+  @ApiResponse({
+    status: 404,
+    description: '게시물을 찾을 수 없습니다.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: '워크스페이스 접근 권한이 없습니다.',
+  })
+  @RequireWorkspaceEdit('content')
+  async retryPost(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<{ id: string; status: string; message: string }> {
+    return this.postsService.retryPost(id, userId);
+  }
+
+  // 동적 라우트는 구체적인 라우트들보다 뒤에 위치해야 함
+  @Get(':id')
+  @ApiOperation({ summary: '게시물 상세 조회' })
+  @ApiResponse({
+    status: 200,
+    description: '게시물이 성공적으로 조회되었습니다.',
+    type: ApiResponseDto<PostResponseDto>,
+  })
+  @ApiResponse({
+    status: 404,
+    description: '게시물을 찾을 수 없습니다.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: '워크스페이스 접근 권한이 없습니다.',
+  })
+  @RequireWorkspaceView('content')
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ): Promise<PostResponseDto> {
+    return this.postsService.findPostById(id, userId);
   }
 }

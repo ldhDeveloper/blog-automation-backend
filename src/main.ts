@@ -17,7 +17,10 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
     forbidNonWhitelisted: true,
-    transform: true,
+    transform: false,
+    skipMissingProperties: true, // 누락된 속성 건너뛰기
+    skipUndefinedProperties: true, // undefined 속성 건너뛰기
+    skipNullProperties: true, // null 속성 건너뛰기
   }));
   
   // 전역 예외 필터 적용

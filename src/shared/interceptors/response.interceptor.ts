@@ -15,12 +15,28 @@ import { ApiException } from '../exceptions/api.exception';
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>> {
   intercept(context: ExecutionContext, next: CallHandler): Observable<ApiResponse<T>> {
+    const request = context.switchToHttp().getRequest();
+    const url = request.url;
+    
+    console.log('🚀 ResponseInterceptor intercept 시작 - URL:', url);
+    
+    // WordPress OAuth URL 엔드포인트는 ResponseInterceptor에서 제외
+    if (url === '/auth/wordpress/oauth-url') {
+      console.log('🚫 WordPress OAuth URL 엔드포인트는 ResponseInterceptor에서 제외됨');
+      return next.handle();
+    }
+    
     return next.handle().pipe(
-      map((data): SuccessResponse<T> => ({
-        success: true,
-        data: data || null,
-        message: this.getSuccessMessage(context),
-      })),
+      map((data): SuccessResponse<T> => {
+        console.log('✅ ResponseInterceptor map 실행 - 데이터 변환 중');
+        const result: SuccessResponse<T> = {
+          success: true as const,
+          data: data || null,
+          message: this.getSuccessMessage(context),
+        };
+        console.log('📤 ResponseInterceptor 응답 변환 완료:', result);
+        return result;
+      }),
       catchError((error) => {
         console.log('=== ResponseInterceptor catchError 시작 ===');
         console.log('원본 에러:', error);
@@ -45,7 +61,7 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>
         }
         
         console.log('formatErrorResponse 호출 전');
-        const errorResponse = this.formatErrorResponse(error);
+        const errorResponse = this.formatErrorResponse(error, context);
         console.log('formatErrorResponse 호출 후:', errorResponse);
         console.log('=== ResponseInterceptor catchError 종료 ===');
         
@@ -83,12 +99,85 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>
     return successMessages[key];
   }
 
-  private formatErrorResponse(error: any): ErrorResponse {
+  private analyzeValidationError(validationError: string): {
+    fieldName: string;
+    constraint: string;
+    expectedValue?: string;
+    actualValue?: string;
+  } {
+    console.log(`ValidationError 분석: "${validationError}"`);
+    
+    // 다양한 ValidationPipe 에러 패턴 분석
+    const patterns = [
+      // "status must be one of the following values: ideate, draft, image, seo, publish, published, failed, generating, ready"
+      /^(\w+)\s+must\s+be\s+one\s+of\s+the\s+following\s+values:\s+(.+)$/,
+      // "fieldName must be a valid enum value"
+      /^(\w+)\s+must\s+be\s+a\s+valid\s+enum\s+value$/,
+      // "fieldName should not be empty"
+      /^(\w+)\s+should\s+not\s+be\s+empty$/,
+      // "fieldName must be a string"
+      /^(\w+)\s+must\s+be\s+a\s+string$/,
+      // "fieldName must be a number"
+      /^(\w+)\s+must\s+be\s+a\s+number$/,
+      // "fieldName must be a valid UUID"
+      /^(\w+)\s+must\s+be\s+a\s+valid\s+UUID$/,
+      // "fieldName must be a valid email"
+      /^(\w+)\s+must\s+be\s+a\s+valid\s+email$/,
+      // "fieldName must be longer than or equal to X characters"
+      /^(\w+)\s+must\s+be\s+longer\s+than\s+or\s+equal\s+to\s+(\d+)\s+characters$/,
+      // "fieldName must be shorter than or equal to X characters"
+      /^(\w+)\s+must\s+be\s+shorter\s+than\s+or\s+equal\s+to\s+(\d+)\s+characters$/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = validationError.match(pattern);
+      if (match) {
+        const [, fieldName, ...rest] = match;
+        const constraint = rest.join(' ');
+        
+        console.log(`- 매칭된 패턴: ${pattern}`);
+        console.log(`- 필드명: ${fieldName}`);
+        console.log(`- 제약 조건: ${constraint}`);
+        
+        return {
+          fieldName,
+          constraint,
+          expectedValue: constraint.includes('values:') ? constraint.split('values:')[1]?.trim() : undefined,
+        };
+      }
+    }
+
+    // 패턴이 매칭되지 않은 경우 기본 분석
+    const parts = validationError.split(' ');
+    const fieldName = parts[0] || 'unknown';
+    const constraint = parts.slice(1).join(' ') || 'unknown constraint';
+    
+    console.log(`- 기본 분석 - 필드명: ${fieldName}, 제약 조건: ${constraint}`);
+    
+    return {
+      fieldName,
+      constraint,
+    };
+  }
+
+  private formatErrorResponse(error: any, context?: ExecutionContext): ErrorResponse {
     console.log('=== formatErrorResponse 시작 ===');
     console.log('입력된 에러:', error);
     console.log('에러 타입:', typeof error);
     console.log('에러 생성자:', error?.constructor?.name);
     console.log('에러 프로토타입 체인:', Object.getPrototypeOf(error)?.constructor?.name);
+    
+    // 요청 정보 로깅
+    if (context) {
+      const request = context.switchToHttp().getRequest();
+      console.log('요청 정보:');
+      console.log('- URL:', request.url);
+      console.log('- Method:', request.method);
+      console.log('- Headers:', request.headers);
+      console.log('- Query:', request.query);
+      console.log('- Body:', request.body);
+      console.log('- Params:', request.params);
+    }
     
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = '서버 내부 오류가 발생했습니다';
@@ -108,7 +197,28 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>
       const errorResponse = error.getResponse();
       console.log(`HttpException - statusCode: ${statusCode}, errorResponse:`, errorResponse);
       
-      if (typeof errorResponse === 'string') {
+      // ValidationPipe 에러 특별 처리
+      if (statusCode === HttpStatus.BAD_REQUEST && 
+          typeof errorResponse === 'object' && 
+          errorResponse !== null && 
+          Array.isArray((errorResponse as any).message)) {
+        console.log('=== ValidationPipe 에러 감지 ===');
+        const validationErrors = (errorResponse as any).message;
+        console.log('- 검증 실패 필드들:', validationErrors);
+        
+        // 각 검증 에러를 분석
+        validationErrors.forEach((validationError: string, index: number) => {
+          console.log(`- 에러 ${index + 1}: ${validationError}`);
+          
+          // 상세 분석 수행
+          const analysis = this.analyzeValidationError(validationError);
+          console.log(`  - 분석 결과:`, analysis);
+        });
+        
+        message = validationErrors.join('; ');
+        code = 'VALIDATION_ERROR';
+        description = '입력 데이터 유효성 검사에 실패했습니다';
+      } else if (typeof errorResponse === 'string') {
         console.log('HttpException - string 응답 처리');
         message = errorResponse;
       } else if (typeof errorResponse === 'object' && errorResponse !== null) {

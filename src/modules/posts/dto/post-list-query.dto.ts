@@ -49,43 +49,32 @@ export class PostListQueryDto {
     enum: PostStatus,
     example: PostStatus.DRAFT,
   })
+  @Transform(({ value }) => {
+    // 빈 문자열이나 null, undefined인 경우 undefined로 변환
+    if (value === '' || value === null || value === undefined) {
+      return undefined;
+    }
+    return value;
+  })
   @IsEnum(PostStatus)
   @IsOptional()
   status?: PostStatus;
 
   @ApiPropertyOptional({
-    description: '키워드로 검색',
+    description: '제목 또는 내용 검색',
     example: '블로그',
   })
   @IsString()
   @IsOptional()
-  keyword?: string;
+  search?: string;
 
   @ApiPropertyOptional({
-    description: '제목으로 검색',
-    example: '새로운 포스트',
+    description: '정렬 기준 (createdAt:desc, createdAt:asc, title:asc, title:desc)',
+    example: 'createdAt:desc',
   })
   @IsString()
   @IsOptional()
-  title?: string;
-
-  @ApiPropertyOptional({
-    description: '정렬 기준',
-    example: 'createdAt',
-    enum: ['createdAt', 'updatedAt', 'title', 'publishedAt', 'scheduledAt'],
-  })
-  @IsString()
-  @IsOptional()
-  sortBy?: 'createdAt' | 'updatedAt' | 'title' | 'publishedAt' | 'scheduledAt' = 'createdAt';
-
-  @ApiPropertyOptional({
-    description: '정렬 방향',
-    example: 'desc',
-    enum: ['asc', 'desc'],
-  })
-  @IsString()
-  @IsOptional()
-  sortOrder?: 'asc' | 'desc' = 'desc';
+  sort?: string = 'createdAt:desc';
 
   @ApiPropertyOptional({
     description: '시작 날짜 (YYYY-MM-DD)',

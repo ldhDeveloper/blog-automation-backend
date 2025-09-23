@@ -107,13 +107,21 @@ export class PostStatusService {
    */
   async getPostsByStatus(
     workspaceId: string,
-    status: PostStatus,
+    status?: PostStatus,
     limit: number = 20,
     offset: number = 0
   ): Promise<Post[]> {
-    // PostStatus를 ContentStatus로 변환
-    const contentStatus = status as any;
-    const postsData = await this.postRepository.findByStatus(contentStatus);
+    let postsData;
+    
+    if (status) {
+      // 특정 상태의 게시물 조회
+      const contentStatus = status as any;
+      postsData = await this.postRepository.findByStatus(contentStatus);
+    } else {
+      // 전체 게시물 조회 (워크스페이스별)
+      postsData = await this.postRepository.findByWorkspaceId(workspaceId, limit, offset);
+    }
+    
     return postsData.map(postData => this.mapDrizzleToPost(postData));
   }
 

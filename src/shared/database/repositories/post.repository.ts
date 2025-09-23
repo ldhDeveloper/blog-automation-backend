@@ -19,14 +19,26 @@ export class PostRepository extends BaseRepository {
   /**
    * 워크스페이스의 포스트 조회
    */
-  async findByWorkspaceId(workspaceId: string): Promise<Post[]> {
+  async findByWorkspaceId(workspaceId: string, limit?: number, offset?: number): Promise<Post[]> {
+    const baseQuery = this.drizzle.db
+      .select()
+      .from(posts)
+      .where(eq(posts.workspaceId, workspaceId))
+      .orderBy(desc(posts.createdAt));
+    
+    let finalQuery = baseQuery;
+    
+    if (limit !== undefined) {
+      finalQuery = finalQuery.limit(limit) as any;
+    }
+    
+    if (offset !== undefined) {
+      finalQuery = finalQuery.offset(offset) as any;
+    }
+    
     return await this.drizzle.executeQuery(
-      () => this.drizzle.db
-        .select()
-        .from(posts)
-        .where(eq(posts.workspaceId, workspaceId))
-        .orderBy(desc(posts.createdAt)),
-      `findByWorkspaceId(${workspaceId})`
+      () => finalQuery,
+      `findByWorkspaceId(${workspaceId}, ${limit}, ${offset})`
     );
   }
 
@@ -285,6 +297,13 @@ export class PostRepository extends BaseRepository {
       conditions.push(like(posts.title, `%${filters.title}%`));
     }
 
+    if (filters.search) {
+      // 제목 또는 내용에서 검색
+      const titleCondition = like(posts.title, `%${filters.search}%`);
+      const contentCondition = like(posts.content, `%${filters.search}%`);
+      conditions.push(or(titleCondition, contentCondition));
+    }
+
     if (filters.startDate) {
       conditions.push(gte(posts.createdAt, new Date(filters.startDate)));
     }
@@ -348,6 +367,13 @@ export class PostRepository extends BaseRepository {
       conditions.push(like(posts.title, `%${filters.title}%`));
     }
 
+    if (filters.search) {
+      // 제목 또는 내용에서 검색
+      const titleCondition = like(posts.title, `%${filters.search}%`);
+      const contentCondition = like(posts.content, `%${filters.search}%`);
+      conditions.push(or(titleCondition, contentCondition));
+    }
+
     if (filters.startDate) {
       conditions.push(gte(posts.createdAt, new Date(filters.startDate)));
     }
@@ -375,5 +401,80 @@ export class PostRepository extends BaseRepository {
     );
 
     return result[0].count;
+  }
+
+  /**
+   * 워크스페이스별 게시물 수 조회
+   */
+  async countByWorkspace(workspaceId: string): Promise<number> {
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(posts)
+        .where(eq(posts.workspaceId, workspaceId)),
+      `countByWorkspace(${workspaceId})`
+    );
+
+    return result[0].count;
+  }
+
+  /**
+   * 워크스페이스와 상태별 게시물 수 조회
+   */
+  async countByWorkspaceAndStatus(workspaceId: string, status: ContentStatus): Promise<number> {
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(posts)
+        .where(and(
+          eq(posts.workspaceId, workspaceId),
+          eq(posts.status, status)
+        )),
+      `countByWorkspaceAndStatus(${workspaceId}, ${status})`
+    );
+
+    return result[0].count;
+  }
+
+  /**
+   * 워크스페이스와 날짜 범위별 게시물 수 조회
+   */
+  async countByWorkspaceAndDateRange(workspaceId: string, startDate: Date, endDate: Date): Promise<number> {
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({ count: count() })
+        .from(posts)
+        .where(and(
+          eq(posts.workspaceId, workspaceId),
+          gte(posts.createdAt, startDate),
+          lte(posts.createdAt, endDate)
+        )),
+      `countByWorkspaceAndDateRange(${workspaceId}, ${startDate.toISOString()}, ${endDate.toISOString()})`
+    );
+
+    return result[0].count;
+  }
+
+  /**
+   * 워크스페이스의 최근 게시물 조회
+   */
+  async findRecentByWorkspace(workspaceId: string, limit: number = 5): Promise<any[]> {
+    const result = await this.drizzle.executeQuery(
+      () => this.drizzle.db
+        .select({
+          id: posts.id,
+          title: posts.title,
+          status: posts.status,
+          channelId: posts.channelId,
+          createdAt: posts.createdAt,
+        })
+        .from(posts)
+        .where(eq(posts.workspaceId, workspaceId))
+        .orderBy(desc(posts.createdAt))
+        .limit(limit),
+      `findRecentByWorkspace(${workspaceId}, ${limit})`
+    );
+
+    return result;
   }
 }

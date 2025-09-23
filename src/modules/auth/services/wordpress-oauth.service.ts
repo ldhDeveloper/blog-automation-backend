@@ -1,6 +1,6 @@
 import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { WordPressTokenResponseDto, WordPressTestConnectionDto } from '../dto/wordpress-oauth.dto';
+import { WordPressTokenResponseDto, WordPressTestConnectionDto, WordPressCallbackDto, WordPressTokenResponse, WordPressSiteInfo } from '../dto/wordpress-oauth.dto';
 
 @Injectable()
 export class WordPressOAuthService {
@@ -39,7 +39,129 @@ export class WordPressOAuthService {
   }
 
   /**
-   * 인증 코드를 액세스 토큰으로 교환
+   * 인증 코드를 액세스 토큰으로 교환 (WordPress API 응답 형식)
+   */
+  async exchangeCodeForTokensRaw(code: string): Promise<WordPressTokenResponse> {
+    try {
+      const clientId = this.configService.get('WORDPRESS_CLIENT_ID');
+      const clientSecret = this.configService.get('WORDPRESS_CLIENT_SECRET');
+      const redirectUri = this.configService.get('WORDPRESS_REDIRECT_URI');
+
+      if (!clientId || !clientSecret || !redirectUri) {
+        throw new HttpException('WordPress OAuth 설정이 누락되었습니다', HttpStatus.INTERNAL_SERVER_ERROR);
+      }
+
+      this.logger.log('WordPress 토큰 교환 시작');
+
+      const response = await fetch('https://public-api.wordpress.com/oauth2/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+          code,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        this.logger.error('WordPress 토큰 교환 실패:', errorText);
+        throw new HttpException('WordPress 토큰 교환 실패', HttpStatus.BAD_REQUEST);
+      }
+
+      const tokens = await response.json();
+      this.logger.log('WordPress 토큰 교환 성공');
+
+      return tokens;
+    } catch (error) {
+      this.logger.error('WordPress OAuth 처리 실패:', error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException('WordPress OAuth 처리 실패', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  /**
+   * 사용자의 WordPress 사이트 목록 조회
+   */
+  async getUserSites(accessToken: string): Promise<WordPressSiteInfo[]> {
+    try {
+      this.logger.log('WordPress 사이트 목록 조회 시작');
+
+      const response = await fetch('https://public-api.wordpress.com/rest/v1.1/me/sites', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        this.logger.error('WordPress 사이트 목록 조회 실패:', errorText);
+        throw new HttpException('WordPress 사이트 정보 조회에 실패했습니다', HttpStatus.BAD_REQUEST);
+      }
+
+      const data = await response.json();
+      this.logger.log('WordPress 사이트 목록 조회 성공');
+      
+      return data.sites || [];
+    } catch (error) {
+      this.logger.error('WordPress 사이트 목록 조회 실패:', error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException('WordPress 사이트 정보 조회 중 오류가 발생했습니다', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  /**
+   * WordPress 콜백 처리 메인 메서드
+   */
+  async handleCallback(callbackDto: WordPressCallbackDto): Promise<WordPressTokenResponseDto> {
+    try {
+      this.logger.log('WordPress OAuth 콜백 처리 시작');
+
+      // 1. 인증 코드를 액세스 토큰으로 교환
+      const tokens = await this.exchangeCodeForTokensRaw(callbackDto.code);
+      
+      // 2. 사용자 사이트 정보 조회
+      const sites = await this.getUserSites(tokens.access_token);
+      
+      if (sites.length === 0) {
+        throw new HttpException('WordPress 사이트를 찾을 수 없습니다', HttpStatus.NOT_FOUND);
+      }
+
+      // 3. 첫 번째 사이트 정보 사용 (또는 사용자가 선택하도록 할 수 있음)
+      const primarySite = sites[0];
+      
+      // 4. 응답 데이터 구성
+      const result = {
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token,
+        siteInfo: {
+          siteUrl: primarySite.URL,
+          siteId: primarySite.ID.toString(),
+          siteName: primarySite.name,
+        },
+      };
+
+      this.logger.log('WordPress OAuth 콜백 처리 성공');
+      return result;
+    } catch (error) {
+      this.logger.error('WordPress 콜백 처리 오류:', error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException('WordPress OAuth 콜백 처리 중 오류가 발생했습니다', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  /**
+   * 인증 코드를 액세스 토큰으로 교환 (기존 메서드 - 호환성 유지)
    */
   async exchangeCodeForTokens(code: string): Promise<WordPressTokenResponseDto> {
     try {

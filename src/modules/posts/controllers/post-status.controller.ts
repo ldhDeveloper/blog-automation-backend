@@ -9,6 +9,8 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  ValidationPipe,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -151,7 +153,6 @@ export class PostStatusController {
       }, {} as Record<string, string>),
     };
   }
-
   @Get('by-status')
   @RequireWorkspaceView('content')
   @ApiOperation({ summary: '상태별 게시물 목록 조회' })
@@ -163,10 +164,9 @@ export class PostStatusController {
   })
   @ApiQuery({
     name: 'status',
-    description: '조회할 상태',
-    enum: PostStatus,
-    required: true,
-    example: PostStatus.DRAFT,
+    description: '조회할 상태 (없으면 전체 조회)',
+    required: false,
+    example: 'draft',
   })
   @ApiQuery({
     name: 'limit',
@@ -187,14 +187,25 @@ export class PostStatusController {
   })
   async getPostsByStatus(
     @Query('workspaceId') workspaceId: string,
-    @Query('status') status: PostStatus,
+    @Query('status') status?: string,
     @Query('limit') limit: number = 20,
     @Query('offset') offset: number = 0,
-    @CurrentUser('id') userId: string,
   ): Promise<PostResponseDto[]> {
+    // status가 제공된 경우 유효성 검사
+    let postStatus: PostStatus | undefined;
+    if (status) {
+      const validStatuses = Object.values(PostStatus);
+      if (validStatuses.includes(status as PostStatus)) {
+        postStatus = status as PostStatus;
+      } else {
+        // 유효하지 않은 status인 경우 전체 조회
+        postStatus = undefined;
+      }
+    }
+
     const posts = await this.postStatusService.getPostsByStatus(
       workspaceId,
-      status,
+      postStatus,
       limit,
       offset,
     );
@@ -211,7 +222,13 @@ export class PostStatusController {
       externalId: post.getExternalId(),
       scheduledAt: post.getScheduledAt(),
       publishedAt: post.getPublishedAt(),
-      metadata: post.getMetadata(),
+      metadata: post.getMetadata() ? {
+        wordCount: post.getContent()?.split(' ').length || 0,
+        readingTime: Math.ceil((post.getContent()?.split(' ').length || 0) / 200),
+        tags: post.getTags?.() || [],
+        seoTitle: post.getTitle(),
+        seoDescription: post.getExcerpt?.() || undefined,
+      } : undefined,
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
       // PostResponseDto에 필요한 추가 필드들

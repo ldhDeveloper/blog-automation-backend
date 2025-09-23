@@ -27,6 +27,104 @@ export class WordPressCallbackDto {
   state?: string;
 }
 
+export class WordPressTokenResponse {
+  @ApiProperty({ 
+    description: 'WordPress Access Token',
+    example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...'
+  })
+  access_token: string;
+
+  @ApiProperty({ 
+    description: 'WordPress Refresh Token',
+    example: 'def456ghi789'
+  })
+  refresh_token: string;
+
+  @ApiProperty({ 
+    description: '토큰 타입',
+    example: 'bearer'
+  })
+  token_type: string;
+
+  @ApiProperty({ 
+    description: '토큰 만료 시간 (초)',
+    example: 3600
+  })
+  expires_in: number;
+}
+
+export class WordPressSiteInfo {
+  @ApiProperty({ 
+    description: '사이트 ID',
+    example: 123456789
+  })
+  ID: number;
+
+  @ApiProperty({ 
+    description: '사이트 이름',
+    example: 'My WordPress Site'
+  })
+  name: string;
+
+  @ApiProperty({ 
+    description: '사이트 설명',
+    example: 'This is my WordPress site'
+  })
+  description: string;
+
+  @ApiProperty({ 
+    description: '사이트 URL',
+    example: 'https://mysite.wordpress.com'
+  })
+  URL: string;
+
+  @ApiProperty({ 
+    description: 'Jetpack 활성화 여부',
+    example: false
+  })
+  jetpack: boolean;
+
+  @ApiProperty({ 
+    description: '비공개 사이트 여부',
+    example: false
+  })
+  is_private: boolean;
+
+  @ApiProperty({ 
+    description: '팔로우 중인지 여부',
+    example: false
+  })
+  is_following: boolean;
+
+  @ApiProperty({ 
+    description: '사용자 권한',
+    example: {
+      edit_posts: true,
+      edit_pages: true,
+      edit_others_posts: false,
+      edit_others_pages: false,
+      delete_posts: true,
+      delete_pages: true,
+      delete_others_posts: false,
+      delete_others_pages: false,
+      publish_posts: true,
+      publish_pages: true
+    }
+  })
+  capabilities: {
+    edit_posts: boolean;
+    edit_pages: boolean;
+    edit_others_posts: boolean;
+    edit_others_pages: boolean;
+    delete_posts: boolean;
+    delete_pages: boolean;
+    delete_others_posts: boolean;
+    delete_others_pages: boolean;
+    publish_posts: boolean;
+    publish_pages: boolean;
+  };
+}
+
 export class WordPressTokenResponseDto {
   @ApiProperty({ 
     description: 'WordPress Access Token',
